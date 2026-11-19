@@ -63,7 +63,15 @@ return [
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
-
+'turso' => [
+    'driver'       => 'turso',
+    'db_url'       => env('DB_URL'),
+    'access_token' => env('DB_ACCESS_TOKEN'),
+    'db_replica'   => env('DB_REPLICA'),
+        'database' => '',
+   'prefix' => env('DB_PREFIX', ''),
+    'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+    'sticky' => env('DB_STICKY', true),],
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
