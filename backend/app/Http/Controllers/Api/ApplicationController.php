@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\ApplicationStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ApplyRequest;
+use App\Http\Resources\ApplicationResource;
+use App\Models\Application;
+use App\Models\Offer;
+use App\OfferStatus;
+use App\UserRole;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ApplicationController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'offer_id' => ['nullable', 'integer'],
+            'status' => ['nullable', Rule::enum(ApplicationStatus::class)],
+            'mine' => ['nullable', 'boolean'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $user = $request->user();
+        $query = Application::query()
+            ->with(['offer.organization', 'offer.city', 'offer.sector', 'user'])
+            ->with(['offer' => fn ($query) => $query->withCount('applications')]);
+
+        if ($user->role === UserRole::Candidate || $request->boolean('mine')) {
+            $query->where('user_id', $user->id);
+        } elseif (! $user->isAdmin()) {
+            $query->whereHas('offer', fn ($query) => $query->whereIn(
+                'organization_id',
+                $user->organizations()->pluck('organizations.id')
+            ));
+        }
+
+        if (isset($filters['offer_id'])) {
+            $query->where('offer_id', $filters['offer_id']);
+        }
+
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        return ApplicationResource::collection(
+            $query->latest()->paginate($filters['per_page'] ?? 12)->withQueryString()
+        )->response();
+    }
+
+    public function store(ApplyRequest $request, Offer $offer): JsonResponse
+    {
+        Gate::authorize('create', Application::class);
+
+        abort_unless($offer->status === OfferStatus::Published, 403, 'This offer is not accepting applications.');
+        abort_unless($offer->expires_at === null || $offer->expires_at->isFuture(), 403, 'This offer has expired.');
+        abort_if($offer->hasApplicationFrom($request->user()->id), 409, 'You have already applied to this offer.');
+
+        $cvPath = $request->file('cv')->store('cvs', 'public');
+
+        $application = $offer->applications()->create([
+            'user_id' => $request->user()->id,
+            'cv_path' => $cvPath,
+            'cover_letter' => $request->input('cover_letter'),
+            'status' => ApplicationStatus::Pending,
+        ]);
+
+        return (new ApplicationResource($application->load(['offer.organization', 'user'])))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function show(Application $application): ApplicationResource
+    {
+        Gate::authorize('view', $application);
+
+        return new ApplicationResource($application->load(['offer.organization', 'offer.city', 'offer.sector', 'user']));
+    }
+
+    public function update(Request $request, Application $application): ApplicationResource
+    {
+        Gate::authorize('update', $application);
+
+        $status = ApplicationStatus::from($request->validate([
+            'status' => ['required', Rule::enum(ApplicationStatus::class)],
+        ])['status']);
+
+        $application->update(['status' => $status]);
+
+        return new ApplicationResource($application->load(['offer.organization', 'user']));
+    }
+
+    public function destroy(Application $application): Response
+    {
+        Gate::authorize('delete', $application);
+
+        $application->delete();
+
+        return response()->noContent();
+    }
+
+    public function cv(Application $application): StreamedResponse
+    {
+        Gate::authorize('downloadCv', $application);
+
+        abort_unless($application->cv_path && Storage::disk('public')->exists($application->cv_path), 404);
+
+        return Storage::disk('public')->download(
+            $application->cv_path,
+            'cv-application-'.$application->id.'.'.pathinfo($application->cv_path, PATHINFO_EXTENSION)
+        );
+    }
+}
