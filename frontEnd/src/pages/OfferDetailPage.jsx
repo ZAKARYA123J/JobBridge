@@ -11,6 +11,7 @@ import {
   ExternalLink,
   GraduationCap,
   MapPin,
+  MessageSquare,
   Send,
   Users,
   Wifi,
@@ -21,7 +22,9 @@ import { PageLoader } from '../components/ui/Spinner'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ApplyModal } from '../components/offers/ApplyModal'
 import { useOffer, useToggleSavedOffer } from '../hooks/useOffers'
+import { useStartConversation } from '../hooks/useChat'
 import { useAuthStore } from '../stores/authStore'
+import { useUiStore } from '../stores/uiStore'
 import {
   cn,
   formatDate,
@@ -37,6 +40,8 @@ export function OfferDetailPage() {
   const user = useAuthStore((state) => state.user)
   const offerQuery = useOffer(id)
   const toggleSaved = useToggleSavedOffer()
+  const startConversation = useStartConversation()
+  const openChat = useUiStore((state) => state.openChat)
   const [applyOpen, setApplyOpen] = useState(false)
   const offer = offerQuery.data
 
@@ -79,6 +84,20 @@ export function OfferDetailPage() {
       return
     }
     setApplyOpen(true)
+  }
+
+  async function handleMessageRecruiter() {
+    if (!user) {
+      navigate('/login', { state: { from: `/offers/${offer.id}` } })
+      return
+    }
+
+    try {
+      const conversation = await startConversation.mutateAsync({ offerId: offer.id })
+      openChat(conversation.id)
+    } catch {
+      toast.error('Could not start a conversation with this recruiter.')
+    }
   }
 
   return (
@@ -288,6 +307,18 @@ export function OfferDetailPage() {
               >
                 {offer.is_saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
                 {offer.is_saved ? 'Saved' : 'Save for later'}
+              </button>
+            ) : null}
+
+            {user?.role === 'CANDIDATE' ? (
+              <button
+                type="button"
+                onClick={handleMessageRecruiter}
+                disabled={startConversation.isPending}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                <MessageSquare className="h-4 w-4" />
+                Message recruiter
               </button>
             ) : null}
 

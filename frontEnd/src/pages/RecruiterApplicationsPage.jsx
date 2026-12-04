@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Download, Mail, UserRound, X } from 'lucide-react'
+import { Download, Mail, MessageSquare, UserRound, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -11,6 +11,8 @@ import {
   useApplications,
   useUpdateApplicationStatus,
 } from '../hooks/useApplications'
+import { useStartConversation } from '../hooks/useChat'
+import { useUiStore } from '../stores/uiStore'
 import { cn, formatDate, initials } from '../lib/format'
 
 const statuses = ['', 'PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
@@ -22,6 +24,8 @@ export function RecruiterApplicationsPage() {
   const [page, setPage] = useState(1)
   const applicationsQuery = useApplications({ offer_id: offerId, status, page })
   const updateStatus = useUpdateApplicationStatus()
+  const startConversation = useStartConversation()
+  const openChat = useUiStore((state) => state.openChat)
   const [downloadingId, setDownloadingId] = useState(null)
 
   const applications = applicationsQuery.data?.data || []
@@ -45,6 +49,18 @@ export function RecruiterApplicationsPage() {
       toast.error('Could not download this CV.')
     } finally {
       setDownloadingId(null)
+    }
+  }
+
+  async function handleMessage(application) {
+    try {
+      const conversation = await startConversation.mutateAsync({
+        participantId: application.user.id,
+        offerId: application.offer?.id,
+      })
+      openChat(conversation.id)
+    } catch {
+      toast.error('Could not start a conversation with this candidate.')
     }
   }
 
@@ -196,6 +212,18 @@ export function RecruiterApplicationsPage() {
                         <Mail className="h-3.5 w-3.5" />
                         Email
                       </a>
+                    ) : null}
+
+                    {application.user ? (
+                      <button
+                        type="button"
+                        onClick={() => handleMessage(application)}
+                        disabled={startConversation.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Message
+                      </button>
                     ) : null}
                   </div>
                 </div>

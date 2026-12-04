@@ -8,6 +8,7 @@ use App\Http\Requests\ApplyRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
 use App\Models\Offer;
+use App\Notifications\DatabaseNotifier;
 use App\OfferStatus;
 use App\UserRole;
 use Illuminate\Http\JsonResponse;
@@ -73,6 +74,18 @@ class ApplicationController extends Controller
             'status' => ApplicationStatus::Pending,
         ]);
 
+        $offer->loadMissing('organization.users');
+        $offer->organization?->users
+            ->reject(fn ($recipient) => $recipient->id === $request->user()->id)
+            ->each(fn ($recipient) => DatabaseNotifier::send(
+                $recipient,
+                'New application received',
+                $request->user()->name.' applied for '.$offer->title.'.',
+                '/recruiter/applications?offer_id='.$offer->id,
+                'application',
+                ['application_id' => $application->id, 'offer_id' => $offer->id],
+            ));
+
         return (new ApplicationResource($application->load(['offer.organization', 'user'])))
             ->response()
             ->setStatusCode(201);
@@ -93,7 +106,22 @@ class ApplicationController extends Controller
             'status' => ['required', Rule::enum(ApplicationStatus::class)],
         ])['status']);
 
+        $previousStatus = $application->status;
+
         $application->update(['status' => $status]);
+
+        if ($previousStatus !== $status && $application->user_id !== $request->user()->id) {
+            $application->loadMissing(['user', 'offer']);
+
+            DatabaseNotifier::send(
+                $application->user,
+                'Application update',
+                'Your application for '.$application->offer->title.' is now '.$status->label().'.',
+                '/applications',
+                'application',
+                ['application_id' => $application->id, 'offer_id' => $application->offer_id],
+            );
+        }
 
         return new ApplicationResource($application->load(['offer.organization', 'user']));
     }

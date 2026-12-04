@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BroadcastingController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\SavedOfferController;
@@ -46,4 +49,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/applications/{application}/cv', [ApplicationController::class, 'cv'])->name('applications.cv');
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    Route::post('/broadcasting/auth', [BroadcastingController::class, 'authenticate']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+
+    Route::get('/conversations', [ConversationController::class, 'index']);
+    Route::post('/conversations', [ConversationController::class, 'store']);
+    Route::get('/conversations/{conversation}/messages', [ConversationController::class, 'messages']);
+    Route::post('/conversations/{conversation}/messages', [ConversationController::class, 'send']);
+    Route::post('/conversations/{conversation}/read', [ConversationController::class, 'read']);
+    Route::get('/chat/contacts', [ConversationController::class, 'contacts']);
 });

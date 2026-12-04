@@ -12,6 +12,11 @@ export const queryKeys = {
   savedJobs: ['saved-jobs'],
   categories: ['categories'],
   stats: ['stats'],
+  notifications: ['notifications'],
+  notificationUnread: ['notifications', 'unread'],
+  conversations: ['conversations'],
+  conversation: (id) => ['conversations', id, 'messages'],
+  chatContacts: ['chat', 'contacts'],
 }
 
 export const queryClient = new QueryClient({

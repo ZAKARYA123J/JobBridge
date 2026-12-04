@@ -49,6 +49,21 @@ class User extends Authenticatable
         return $this->belongsToMany(Offer::class, 'saved_offers')->withTimestamps();
     }
 
+    public function candidateConversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class, 'candidate_id');
+    }
+
+    public function recruiterConversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class, 'recruiter_id');
+    }
+
+    public function sentMessages(): HasMany
+    {
+        return $this->hasMany(Message::class, 'sender_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

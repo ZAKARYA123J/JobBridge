@@ -8,6 +8,7 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MyApplicationsPage } from './pages/MyApplicationsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { OfferDetailPage } from './pages/OfferDetailPage'
 import { OfferFormPage } from './pages/OfferFormPage'
 import { OffersPage } from './pages/OffersPage'
@@ -32,6 +33,10 @@ export default function App() {
             <Route path="trainings" element={<OffersPage presetType="TRAINING" />} />
             <Route path="companies" element={<CompaniesPage />} />
             <Route path="offers/:id" element={<OfferDetailPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="notifications" element={<NotificationsPage />} />
+            </Route>
 
             <Route element={<ProtectedRoute roles={['CANDIDATE', 'ADMIN']} />}>
               <Route path="dashboard" element={<CandidateDashboardPage />} />
