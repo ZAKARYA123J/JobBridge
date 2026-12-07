@@ -61,14 +61,21 @@ php artisan migrate --seed
 php artisan serve           # http://127.0.0.1:8000
 ```
 
-The checked-in `.env` uses a Turso database. For a local SQLite database set:
+The checked-in `.env` uses a local Turso dev server. Start it in its own terminal:
+
+```bash
+~/.turso/turso dev --db-file database/local.db
+```
+
+Then, in another terminal, run `php artisan migrate --seed`.
+
+To use a hosted Turso database instead, set `DB_URL` and `DB_ACCESS_TOKEN` in `.env`. For a plain
+local SQLite database set:
 
 ```dotenv
 DB_CONNECTION=sqlite
 # DB_DATABASE=/absolute/path/to/database.sqlite
 ```
-
-Then run `php artisan migrate --seed`.
 
 Optional environment variables:
 

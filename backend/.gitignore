@@ -10,6 +10,9 @@
 /.idea
 /.nova
 /.phpunit.cache
+/database/*.db
+/database/*.db-shm
+/database/*.db-wal
 /.vscode
 /.zed
 /auth.json
