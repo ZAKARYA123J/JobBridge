@@ -26,7 +26,7 @@ export function RegisterPage() {
 
   useEffect(() => {
     if (user) {
-      navigate(user.role === 'CANDIDATE' ? '/dashboard' : '/recruiter', { replace: true })
+      navigate('/dashboard', { replace: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
@@ -54,9 +54,9 @@ export function RegisterPage() {
       }
       if (role === 'RECRUITER') payload.organization_name = form.organization_name
 
-      const created = await register(payload)
+      await register(payload)
       toast.success('Your account is ready. Welcome to JobBridge!')
-      navigate(created.role === 'CANDIDATE' ? '/dashboard' : '/recruiter', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not create your account.'))
     } finally {

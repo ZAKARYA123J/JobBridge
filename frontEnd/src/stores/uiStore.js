@@ -14,21 +14,5 @@ export const useUiStore = create((set) => ({
   closeMobileSidebar: () => set({ mobileSidebarOpen: false }),
 
   notificationsOpen: false,
-  setNotificationsOpen: (open) =>
-    set((state) => ({ notificationsOpen: open, chatOpen: open ? false : state.chatOpen })),
-
-  chatOpen: false,
-  chatTarget: null,
-  openChat: (conversationId = null) =>
-    set({
-      chatOpen: true,
-      notificationsOpen: false,
-      chatTarget: conversationId ?? null,
-    }),
-  setChatTarget: (conversationId) => set({ chatTarget: conversationId }),
-  setChatOpen: (open) =>
-    set((state) => ({
-      chatOpen: open,
-      notificationsOpen: open ? false : state.notificationsOpen,
-    })),
+  setNotificationsOpen: (open) => set({ notificationsOpen: open }),
 }))

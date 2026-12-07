@@ -1,19 +1,20 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
-import { ProtectedRoute } from './components/ProtectedRoute'
-import { CandidateDashboardPage } from './pages/CandidateDashboardPage'
+import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
 import { CompaniesPage } from './pages/CompaniesPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { MessagesPage } from './pages/MessagesPage'
 import { MyApplicationsPage } from './pages/MyApplicationsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { OfferDetailPage } from './pages/OfferDetailPage'
 import { OfferFormPage } from './pages/OfferFormPage'
 import { OffersPage } from './pages/OffersPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { RecruiterApplicationsPage } from './pages/RecruiterApplicationsPage'
-import { RecruiterDashboardPage } from './pages/RecruiterDashboardPage'
 import { RecruiterOffersPage } from './pages/RecruiterOffersPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { SavedOffersPage } from './pages/SavedOffersPage'
@@ -28,24 +29,34 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
 
           <Route element={<AppLayout />}>
-            <Route index element={<HomePage />} />
+            <Route
+              index
+              element={
+                <PublicOnlyRoute>
+                  <HomePage />
+                </PublicOnlyRoute>
+              }
+            />
             <Route path="jobs" element={<OffersPage />} />
             <Route path="trainings" element={<OffersPage presetType="TRAINING" />} />
             <Route path="companies" element={<CompaniesPage />} />
             <Route path="offers/:id" element={<OfferDetailPage />} />
 
             <Route element={<ProtectedRoute />}>
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="messages" element={<MessagesPage />} />
+              <Route path="messages/:conversationId" element={<MessagesPage />} />
+              <Route path="profile" element={<ProfilePage />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={['CANDIDATE', 'ADMIN']} />}>
-              <Route path="dashboard" element={<CandidateDashboardPage />} />
               <Route path="applications" element={<MyApplicationsPage />} />
               <Route path="saved" element={<SavedOffersPage />} />
             </Route>
 
             <Route element={<ProtectedRoute roles={['RECRUITER', 'ADMIN']} />}>
-              <Route path="recruiter" element={<RecruiterDashboardPage />} />
+              <Route path="recruiter" element={<Navigate to="/dashboard" replace />} />
               <Route path="recruiter/offers" element={<RecruiterOffersPage />} />
               <Route path="recruiter/offers/new" element={<OfferFormPage />} />
               <Route path="recruiter/offers/:id/edit" element={<OfferFormPage />} />

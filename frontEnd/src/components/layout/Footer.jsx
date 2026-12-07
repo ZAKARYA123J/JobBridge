@@ -34,7 +34,7 @@ export function Footer() {
           links={[
             { to: '/register?role=RECRUITER', label: 'Create a recruiter account' },
             { to: '/recruiter/offers/new', label: 'Post an offer' },
-            { to: '/recruiter', label: 'Recruiter dashboard' },
+            { to: '/dashboard', label: 'Recruiter dashboard' },
           ]}
         />
 

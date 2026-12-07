@@ -6,6 +6,7 @@ const authEndpoint = apiBase.startsWith('http')
   ? `${apiBase}/broadcasting/auth`
   : `${window.location.origin}${apiBase}/broadcasting/auth`
 
+const appKey = (import.meta.env.VITE_REVERB_APP_KEY || '').trim()
 const scheme = import.meta.env.VITE_REVERB_SCHEME || 'http'
 const port = Number(import.meta.env.VITE_REVERB_PORT || 8080)
 
@@ -13,7 +14,7 @@ let echo = null
 let activeToken = null
 
 export function getEcho(token) {
-  if (!token) {
+  if (!token || !appKey) {
     disconnectEcho()
     return null
   }
@@ -24,7 +25,7 @@ export function getEcho(token) {
 
   echo = new Echo({
     broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY || 'jobbridge',
+    key: appKey,
     Pusher,
     wsHost: import.meta.env.VITE_REVERB_HOST || window.location.hostname,
     wsPort: port,

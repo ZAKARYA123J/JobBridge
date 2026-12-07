@@ -10,13 +10,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Plus,
   UserRound,
 } from 'lucide-react'
 import { Brand } from '../Brand'
-import { ChatMenu } from './ChatMenu'
 import { NotificationBell } from './NotificationBell'
 import { useAuthStore } from '../../stores/authStore'
+import { useConversations } from '../../hooks/useChat'
 import { useUiStore } from '../../stores/uiStore'
 import { cn, initials } from '../../lib/format'
 
@@ -37,6 +38,12 @@ export function Navbar() {
   const closeMobileMenu = useUiStore((state) => state.closeMobileMenu)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
+  const conversationsQuery = useConversations({ enabled: Boolean(user) })
+
+  const unreadMessages = (conversationsQuery.data?.data || []).reduce(
+    (total, conversation) => total + (conversation.unread_count || 0),
+    0,
+  )
 
   useEffect(() => {
     if (!menuOpen) return undefined
@@ -52,7 +59,7 @@ export function Navbar() {
   }, [pathname, closeMobileMenu])
 
   const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN'
-  const dashboardPath = isRecruiter ? '/recruiter' : '/dashboard'
+  const dashboardPath = '/dashboard'
 
   async function handleLogout() {
     setMenuOpen(false)
@@ -93,25 +100,33 @@ export function Navbar() {
 
           <Brand />
 
-          <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Main">
-            {publicLinks.map(({ to, label }) => (
-              <NavLink key={to} to={to} className={navLinkClass}>
-                {label}
-              </NavLink>
-            ))}
-            {user ? (
-              <NavLink to={dashboardPath} className={navLinkClass}>
-                Dashboard
-              </NavLink>
-            ) : null}
-          </nav>
+          {!user ? (
+            <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Main">
+              {publicLinks.map(({ to, label }) => (
+                <NavLink key={to} to={to} className={navLinkClass}>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
           {user ? (
             <>
               <NotificationBell />
-              <ChatMenu />
+              <Link
+                to="/messages"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                aria-label="Messages"
+              >
+                <MessageCircle className="h-5 w-5" />
+                {unreadMessages > 0 ? (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                    {unreadMessages > 99 ? '99+' : unreadMessages}
+                  </span>
+                ) : null}
+              </Link>
 
               <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
 
@@ -162,7 +177,7 @@ export function Navbar() {
                         {user.role_label || user.role}
                       </p>
                     </div>
-                    <MenuLink to={dashboardPath} icon={LayoutDashboard} onClick={() => setMenuOpen(false)}>
+                    {/* <MenuLink to={dashboardPath} icon={LayoutDashboard} onClick={() => setMenuOpen(false)}>
                       Dashboard
                     </MenuLink>
                     {isRecruiter ? (
@@ -183,9 +198,15 @@ export function Navbar() {
                           Saved offers
                         </MenuLink>
                       </>
-                    )}
-                    <MenuLink to="/notifications" icon={Bell} onClick={() => setMenuOpen(false)}>
+                    )} */}
+                    {/* <MenuLink to="/notifications" icon={Bell} onClick={() => setMenuOpen(false)}>
                       Notifications
+                    </MenuLink>
+                    <MenuLink to="/messages" icon={MessageCircle} onClick={() => setMenuOpen(false)}>
+                      Messages
+                    </MenuLink> */}
+                    <MenuLink to="/profile" icon={UserRound} onClick={() => setMenuOpen(false)}>
+                      Profile & settings
                     </MenuLink>
                     <button
                       type="button"

@@ -143,6 +143,52 @@ class OfferTest extends TestCase
         $this->assertTrue($ids->contains($draft->id));
     }
 
+    public function test_mine_filter_authenticates_bearer_tokens_on_the_public_index(): void
+    {
+        $organization = Organization::factory()->create();
+        $recruiter = User::factory()->recruiter()->create();
+        $organization->users()->attach($recruiter, ['role' => OrganizationRole::Owner->value]);
+
+        $ownDraft = Offer::factory()->draft()->create(['organization_id' => $organization->id]);
+        $ownPublished = Offer::factory()->create([
+            'organization_id' => $organization->id,
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        $otherPublished = Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $token = $recruiter->createToken('test')->plainTextToken;
+
+        $ids = collect(
+            $this->withHeader('Authorization', 'Bearer '.$token)
+                ->getJson('/api/offers?mine=1&per_page=50')
+                ->assertOk()
+                ->json('data')
+        )->pluck('id');
+
+        $this->assertTrue($ids->contains($ownDraft->id));
+        $this->assertTrue($ids->contains($ownPublished->id));
+        $this->assertFalse($ids->contains($otherPublished->id));
+    }
+
+    public function test_offer_owner_can_view_their_draft_with_a_bearer_token(): void
+    {
+        $organization = Organization::factory()->create();
+        $recruiter = User::factory()->recruiter()->create();
+        $organization->users()->attach($recruiter, ['role' => OrganizationRole::Owner->value]);
+        $draft = Offer::factory()->draft()->create(['organization_id' => $organization->id]);
+
+        $token = $recruiter->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/offers/'.$draft->id)
+            ->assertOk()
+            ->assertJsonPath('data.id', $draft->id);
+    }
+
     public function test_guest_cannot_view_a_draft_offer(): void
     {
         $offer = Offer::factory()->draft()->create();

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, Mail, MessageSquare, UserRound, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
@@ -12,12 +12,12 @@ import {
   useUpdateApplicationStatus,
 } from '../hooks/useApplications'
 import { useStartConversation } from '../hooks/useChat'
-import { useUiStore } from '../stores/uiStore'
 import { cn, formatDate, initials } from '../lib/format'
 
 const statuses = ['', 'PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
 
 export function RecruiterApplicationsPage() {
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const offerId = searchParams.get('offer_id') || ''
   const [status, setStatus] = useState('')
@@ -25,7 +25,6 @@ export function RecruiterApplicationsPage() {
   const applicationsQuery = useApplications({ offer_id: offerId, status, page })
   const updateStatus = useUpdateApplicationStatus()
   const startConversation = useStartConversation()
-  const openChat = useUiStore((state) => state.openChat)
   const [downloadingId, setDownloadingId] = useState(null)
 
   const applications = applicationsQuery.data?.data || []
@@ -58,7 +57,7 @@ export function RecruiterApplicationsPage() {
         participantId: application.user.id,
         offerId: application.offer?.id,
       })
-      openChat(conversation.id)
+      navigate(`/messages/${conversation.id}`)
     } catch {
       toast.error('Could not start a conversation with this candidate.')
     }

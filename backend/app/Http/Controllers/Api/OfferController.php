@@ -54,7 +54,7 @@ class OfferController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        $user = $request->user();
+        $user = $request->user('sanctum');
         $organizationIds = $user?->organizations()->pluck('organizations.id')->all() ?? [];
 
         $query = Offer::query()
@@ -114,11 +114,13 @@ class OfferController extends Controller
 
     public function show(Request $request, Offer $offer): OfferResource
     {
+        $user = $request->user('sanctum');
+
         if ($offer->status !== OfferStatus::Published) {
-            Gate::authorize('update', $offer);
+            abort_unless($user !== null && Gate::forUser($user)->allows('update', $offer), 403);
         }
 
-        return new OfferResource($this->loadRelations($offer, $request->user()));
+        return new OfferResource($this->loadRelations($offer, $user));
     }
 
     public function store(StoreOfferRequest $request): JsonResponse

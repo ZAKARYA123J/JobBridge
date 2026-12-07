@@ -24,7 +24,6 @@ import { ApplyModal } from '../components/offers/ApplyModal'
 import { useOffer, useToggleSavedOffer } from '../hooks/useOffers'
 import { useStartConversation } from '../hooks/useChat'
 import { useAuthStore } from '../stores/authStore'
-import { useUiStore } from '../stores/uiStore'
 import {
   cn,
   formatDate,
@@ -41,7 +40,6 @@ export function OfferDetailPage() {
   const offerQuery = useOffer(id)
   const toggleSaved = useToggleSavedOffer()
   const startConversation = useStartConversation()
-  const openChat = useUiStore((state) => state.openChat)
   const [applyOpen, setApplyOpen] = useState(false)
   const offer = offerQuery.data
 
@@ -94,7 +92,7 @@ export function OfferDetailPage() {
 
     try {
       const conversation = await startConversation.mutateAsync({ offerId: offer.id })
-      openChat(conversation.id)
+      navigate(`/messages/${conversation.id}`)
     } catch {
       toast.error('Could not start a conversation with this recruiter.')
     }

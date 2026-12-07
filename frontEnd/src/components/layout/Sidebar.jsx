@@ -6,7 +6,6 @@ import {
   Briefcase,
   Building2,
   GraduationCap,
-  Home,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -113,8 +112,6 @@ function SidebarContent({ collapsed = false, onNavigate }) {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
-  const openChat = useUiStore((state) => state.openChat)
-  const chatOpen = useUiStore((state) => state.chatOpen)
   const setNotificationsOpen = useUiStore((state) => state.setNotificationsOpen)
   const notificationUnread = useUnreadNotificationCount(Boolean(user))
   const conversationsQuery = useConversations({ enabled: Boolean(user) })
@@ -129,15 +126,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
   const isCandidate = user?.role === 'CANDIDATE' || user?.role === 'ADMIN'
 
   const sections = [
-    {
-      title: 'Discover',
-      items: [
-        // { to: '/', label: 'Home', icon: Home, end: true },
-        { to: '/jobs', label: 'Jobs', icon: Briefcase },
-        { to: '/trainings', label: 'Trainings', icon: GraduationCap },
-        { to: '/companies', label: 'Companies', icon: Building2 },
-      ],
-    },
+    
   ]
 
   if (user && isCandidate) {
@@ -155,7 +144,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
     sections.push({
       title: 'Recruiter space',
       items: [
-        { to: '/recruiter', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { to: '/recruiter/offers', label: 'My offers', icon: Briefcase },
         { to: '/recruiter/offers/new', label: 'Post an offer', icon: PlusCircle },
         { to: '/recruiter/applications', label: 'Applications', icon: UserRound },
@@ -168,14 +157,10 @@ function SidebarContent({ collapsed = false, onNavigate }) {
       title: 'Inbox',
       items: [
         {
+          to: '/messages',
           label: 'Messages',
           icon: MessageCircle,
           badge: chatUnread,
-          active: chatOpen,
-          onClick: () => {
-            openChat(null)
-            onNavigate?.()
-          },
         },
         {
           to: '/notifications',
@@ -189,8 +174,20 @@ function SidebarContent({ collapsed = false, onNavigate }) {
         },
       ],
     })
-  }
 
+    sections.push({
+      title: 'Account',
+      items: [{ to: '/profile', label: 'Profile & settings', icon: UserRound }],
+    })
+  }
+sections.push({
+  title: 'Discover',
+  items: [
+    { to: '/jobs', label: 'Jobs', icon: Briefcase },
+    { to: '/trainings', label: 'Trainings', icon: GraduationCap },
+    { to: '/companies', label: 'Companies', icon: Building2 },
+  ],
+})
   async function handleLogout() {
     await logout()
     onNavigate?.()
@@ -220,7 +217,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
           </div>
         ))}
 
-        {user && isRecruiter && !collapsed ? (
+        {/* {user && isRecruiter && !collapsed ? (
           <Link
             to="/recruiter/offers/new"
             onClick={onNavigate}
@@ -229,9 +226,9 @@ function SidebarContent({ collapsed = false, onNavigate }) {
             <Plus className="h-4 w-4" />
             Post a new offer
           </Link>
-        ) : null}
+        ) : null} */}
       </div>
-
+{/* 
       <div className="mt-6 border-t border-slate-100 pt-4">
         {user ? (
           <div
@@ -290,7 +287,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
             </Link>
           </div>
         )}
-      </div>
+      </div> */}
     </div>
   )
 }

@@ -11,8 +11,19 @@ export function ProtectedRoute({ roles }) {
   }
 
   if (roles && !roles.includes(user.role)) {
-    return <Navigate to={user.role === 'CANDIDATE' ? '/dashboard' : '/recruiter'} replace />
+    return <Navigate to="/dashboard" replace />
   }
 
   return <Outlet />
+}
+
+export function PublicOnlyRoute({ children }) {
+  const user = useAuthStore((state) => state.user)
+  const token = useAuthStore((state) => state.token)
+
+  if (token && user) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  return children
 }

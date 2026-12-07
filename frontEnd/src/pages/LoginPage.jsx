@@ -25,7 +25,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      navigate(redirectTo || (user.role === 'CANDIDATE' ? '/dashboard' : '/recruiter'), {
+      navigate(redirectTo || '/dashboard', {
         replace: true,
       })
     }
@@ -38,7 +38,7 @@ export function LoginPage() {
     try {
       const loggedIn = await login(form)
       toast.success(`Welcome back, ${loggedIn.name.split(' ')[0]}!`)
-      navigate(redirectTo || (loggedIn.role === 'CANDIDATE' ? '/dashboard' : '/recruiter'), {
+      navigate(redirectTo || '/dashboard', {
         replace: true,
       })
     } catch (error) {

@@ -74,13 +74,13 @@ export function RecruiterOffersPage() {
             {offers.filter((offer) => offer.status === 'PUBLISHED').length} published
           </p>
         </div>
-        <Link
+        {/* <Link
           to="/recruiter/offers/new"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
         >
           <Plus className="h-4 w-4" />
           Post an offer
-        </Link>
+        </Link> */}
       </div>
 
       <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

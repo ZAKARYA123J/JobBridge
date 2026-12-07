@@ -4,6 +4,7 @@ import { getErrorMessage } from './api'
 export const queryKeys = {
   auth: ['auth'],
   user: ['user'],
+  profile: ['profile'],
   jobs: ['jobs'],
   job: (id) => ['jobs', id],
   myJobs: ['jobs', 'mine'],
