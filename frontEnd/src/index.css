@@ -1,86 +1,101 @@
-@import 'tailwindcss';
+  @import 'tailwindcss';
 
-@theme {
-  --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe7ff;
-  --color-brand-200: #bfd3ff;
-  --color-brand-300: #93b4ff;
-  --color-brand-400: #608cff;
-  --color-brand-500: #3b66ff;
-  --color-brand-600: #2447f0;
-  --color-brand-700: #1c36cc;
-  --color-brand-800: #1d31a3;
-  --color-brand-900: #1e2f81;
-  --color-brand-950: #16204d;
-
-  --color-accent-50: #ecfdf5;
-  --color-accent-100: #d1fae5;
-  --color-accent-200: #a7f3d0;
-  --color-accent-300: #6ee7b7;
-  --color-accent-400: #34d399;
-  --color-accent-500: #10b981;
-  --color-accent-600: #059669;
-  --color-accent-700: #047857;
-  --color-accent-800: #065f46;
-  --color-accent-900: #064e3b;
-}
-
-@layer base {
-  html {
-    scroll-behavior: smooth;
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
   }
 
-  body {
-    @apply bg-slate-50 font-sans text-slate-700 antialiased;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  @theme {
+    --font-sans:
+      'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    --color-brand-50: #eef4ff;
+    --color-brand-100: #dbe7ff;
+    --color-brand-200: #bfd3ff;
+    --color-brand-300: #93b4ff;
+    --color-brand-400: #608cff;
+    --color-brand-500: #3b66ff;
+    --color-brand-600: #2447f0;
+    --color-brand-700: #1c36cc;
+    --color-brand-800: #1d31a3;
+    --color-brand-900: #1e2f81;
+    --color-brand-950: #16204d;
+
+    --color-accent-50: #ecfdf5;
+    --color-accent-100: #d1fae5;
+    --color-accent-200: #a7f3d0;
+    --color-accent-300: #6ee7b7;
+    --color-accent-400: #34d399;
+    --color-accent-500: #10b981;
+    --color-accent-600: #059669;
+    --color-accent-700: #047857;
+    --color-accent-800: #065f46;
+    --color-accent-900: #064e3b;
   }
 
-  ::selection {
-    @apply bg-brand-200 text-brand-950;
+  @layer base {
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      @apply bg-slate-50 font-sans text-slate-700 antialiased;
+    }
+
+    ::selection {
+      @apply bg-brand-200 text-brand-950;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-slate-300) transparent;
+    }
   }
 
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-slate-300) transparent;
-  }
-}
+  @layer components {
+    .container-page {
+      @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    }
 
-@layer components {
-  .container-page {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
-  }
+    .card {
+      @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    }
 
-  .card {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
-  }
+    .field-label {
+      @apply mb-1.5 block text-sm font-medium text-slate-700;
+    }
 
-  .field-label {
-    @apply mb-1.5 block text-sm font-medium text-slate-700;
-  }
+    .field-input {
+      @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100;
+    }
 
-  .field-input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100;
-  }
+    .field-select {
+      @apply w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-position: right 0.75rem center;
+      background-repeat: no-repeat;
+      background-size: 1.1rem;
+    }
 
-  .field-select {
-    @apply w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.75rem center;
-    background-repeat: no-repeat;
-    background-size: 1.1rem;
-  }
+    .field-textarea {
+      @apply w-full min-h-28 resize-y rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+    }
 
-  .field-textarea {
-    @apply w-full min-h-28 resize-y rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
-  }
+    .prose-job {
+      @apply text-[15px] leading-7 text-slate-600;
+    }
 
-  .prose-job {
-    @apply text-[15px] leading-7 text-slate-600;
+    .prose-job p {
+      @apply mb-4;
+    }
   }
-
-  .prose-job p {
-    @apply mb-4;
-  }
-}
