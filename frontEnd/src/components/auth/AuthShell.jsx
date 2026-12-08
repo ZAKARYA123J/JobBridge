@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Quote } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Brand } from '../Brand'
+import { LanguageSwitcher } from '../layout/LanguageSwitcher'
 
-const highlights = [
-  'Hand-picked jobs and training programs',
-  'One-click applications with your CV',
-  'Track every application in one place',
-]
+const highlightKeys = ['authShell.highlight1', 'authShell.highlight2', 'authShell.highlight3']
 
 export function AuthShell({ title, subtitle, children, footer }) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid min-h-screen bg-slate-50 lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden overflow-hidden bg-slate-950 lg:flex lg:flex-col lg:justify-between lg:p-12">
@@ -44,13 +44,13 @@ export function AuthShell({ title, subtitle, children, footer }) {
 
         <div className="relative max-w-md">
           <h1 className="text-4xl font-extrabold leading-[1.15] tracking-tight text-white">
-            Your next chapter starts with the right opportunity.
+            {t('authShell.headline')}
           </h1>
           <ul className="mt-8 space-y-3">
-            {highlights.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-sm text-slate-300">
+            {highlightKeys.map((key) => (
+              <li key={key} className="flex items-start gap-2.5 text-sm text-slate-300">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-400" />
-                {item}
+                {t(key)}
               </li>
             ))}
           </ul>
@@ -59,25 +59,27 @@ export function AuthShell({ title, subtitle, children, footer }) {
         <figure className="relative max-w-md rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
           <Quote className="h-5 w-5 text-brand-300" />
           <blockquote className="mt-2 text-sm leading-6 text-slate-200">
-            “I found my first developer job through JobBridge in two weeks. The application tracking
-            made the whole process stress-free.”
+            {t('authShell.quote')}
           </blockquote>
           <figcaption className="mt-3 text-xs font-medium text-slate-400">
-            Salma I. — Frontend developer, Casablanca
+            {t('authShell.quoteAuthor')}
           </figcaption>
         </figure>
       </div>
 
       <div className="flex flex-col">
-        <div className="flex items-center justify-between px-5 py-5 sm:px-8">
+        <div className="flex items-center justify-between gap-3 px-5 py-5 sm:px-8">
           <Brand className="lg:hidden" />
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-slate-500 transition hover:text-brand-600"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to site
-          </Link>
+          <div className="ml-auto flex items-center gap-2">
+            <LanguageSwitcher />
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-slate-500 transition hover:text-brand-600"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {t('authShell.backToSite')}
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-1 items-center justify-center px-5 pb-12 pt-4 sm:px-8">

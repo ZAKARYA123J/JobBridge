@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Building2, Eye, EyeOff, GraduationCap, UserRound, UserRoundPlus } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { AuthShell } from '../components/auth/AuthShell'
 import { useAuthStore } from '../stores/authStore'
 import { getErrorMessage } from '../lib/api'
 import { cn } from '../lib/format'
 
 export function RegisterPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const register = useAuthStore((state) => state.register)
@@ -39,7 +41,7 @@ export function RegisterPage() {
     event.preventDefault()
 
     if (form.password !== form.password_confirmation) {
-      toast.error('Passwords do not match.')
+      toast.error(t('register.passwordMismatch'))
       return
     }
 
@@ -55,10 +57,10 @@ export function RegisterPage() {
       if (role === 'RECRUITER') payload.organization_name = form.organization_name
 
       await register(payload)
-      toast.success('Your account is ready. Welcome to JobBridge!')
+      toast.success(t('register.success'))
       navigate('/dashboard', { replace: true })
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not create your account.'))
+      toast.error(getErrorMessage(error, t('register.error')))
     } finally {
       setSubmitting(false)
     }
@@ -66,13 +68,13 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Join JobBridge as a candidate or a recruiter — it only takes a minute."
+      title={t('register.title')}
+      subtitle={t('register.subtitle')}
       footer={
         <>
-          Already have an account?{' '}
+          {t('register.haveAccount')}{' '}
           <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
-            Log in
+            {t('register.login')}
           </Link>
         </>
       }
@@ -82,22 +84,22 @@ export function RegisterPage() {
           active={role === 'CANDIDATE'}
           onClick={() => setRole('CANDIDATE')}
           icon={GraduationCap}
-          title="Candidate"
-          description="Find jobs & training"
+          title={t('register.candidate')}
+          description={t('register.candidateDesc')}
         />
         <RoleCard
           active={role === 'RECRUITER'}
           onClick={() => setRole('RECRUITER')}
           icon={Building2}
-          title="Recruiter"
-          description="Hire great talent"
+          title={t('register.recruiter')}
+          description={t('register.recruiterDesc')}
         />
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="register-name" className="field-label">
-            Full name
+            {t('register.fullName')}
           </label>
           <input
             id="register-name"
@@ -106,7 +108,7 @@ export function RegisterPage() {
             required
             value={form.name}
             onChange={(event) => update('name', event.target.value)}
-            placeholder="e.g. Salma Idrissi"
+            placeholder={t('register.namePlaceholder')}
             className="field-input"
           />
         </div>
@@ -114,7 +116,7 @@ export function RegisterPage() {
         {role === 'RECRUITER' ? (
           <div>
             <label htmlFor="register-organization" className="field-label">
-              Company / organization name
+              {t('register.orgName')}
             </label>
             <input
               id="register-organization"
@@ -122,18 +124,18 @@ export function RegisterPage() {
               required
               value={form.organization_name}
               onChange={(event) => update('organization_name', event.target.value)}
-              placeholder="e.g. Atlas Tech"
+              placeholder={t('register.orgPlaceholder')}
               className="field-input"
             />
             <p className="mt-1 text-xs text-slate-500">
-              You&apos;ll be the owner of this organization and can invite teammates later.
+              {t('register.orgHint')}
             </p>
           </div>
         ) : null}
 
         <div>
           <label htmlFor="register-email" className="field-label">
-            Email address
+            {t('register.email')}
           </label>
           <input
             id="register-email"
@@ -142,7 +144,7 @@ export function RegisterPage() {
             required
             value={form.email}
             onChange={(event) => update('email', event.target.value)}
-            placeholder="you@example.com"
+            placeholder={t('register.emailPlaceholder')}
             className="field-input"
           />
         </div>
@@ -150,7 +152,7 @@ export function RegisterPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="register-password" className="field-label">
-              Password
+              {t('register.password')}
             </label>
             <div className="relative">
               <input
@@ -161,14 +163,14 @@ export function RegisterPage() {
                 minLength={8}
                 value={form.password}
                 onChange={(event) => update('password', event.target.value)}
-                placeholder="Min. 8 characters"
+                placeholder={t('register.passwordPlaceholder')}
                 className="field-input pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((show) => !show)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-600"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('register.hidePassword') : t('register.showPassword')}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -176,7 +178,7 @@ export function RegisterPage() {
           </div>
           <div>
             <label htmlFor="register-password-confirmation" className="field-label">
-              Confirm password
+              {t('register.confirmPassword')}
             </label>
             <input
               id="register-password-confirmation"
@@ -186,7 +188,7 @@ export function RegisterPage() {
               minLength={8}
               value={form.password_confirmation}
               onChange={(event) => update('password_confirmation', event.target.value)}
-              placeholder="Repeat password"
+              placeholder={t('register.confirmPlaceholder')}
               className="field-input"
             />
           </div>
@@ -198,13 +200,13 @@ export function RegisterPage() {
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <UserRoundPlus className="h-4 w-4" />
-          {submitting ? 'Creating account…' : 'Create account'}
+          {submitting ? t('register.creating') : t('register.submit')}
         </button>
 
         {role === 'CANDIDATE' ? (
           <p className="flex items-start gap-1.5 text-xs text-slate-500">
             <UserRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            By creating an account you agree to apply honestly and keep your profile up to date.
+            {t('register.terms')}
           </p>
         ) : null}
       </form>

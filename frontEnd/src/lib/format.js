@@ -1,27 +1,41 @@
+import i18n from '../i18n'
+
 export function cn(...classes) {
   return classes.filter(Boolean).join(' ')
 }
 
+function numberLocale() {
+  return i18n.language === 'fr' ? 'fr-FR' : 'en-US'
+}
+
+function dateLocale() {
+  return i18n.language === 'fr' ? 'fr-FR' : 'en-GB'
+}
+
 export function formatNumber(value) {
   if (value === null || value === undefined || value === '') return ''
-  return new Intl.NumberFormat('en-US').format(Number(value))
+  return new Intl.NumberFormat(numberLocale()).format(Number(value))
 }
 
 export function formatSalary(offer) {
-  const periodLabel = offer.pay_period_label || ''
-  if (!offer.pay_min && !offer.pay_max) return 'Salary not disclosed'
+  const periodLabel = offer.pay_period
+    ? i18n.t(`enums.payPeriod.${offer.pay_period}`, {
+        defaultValue: offer.pay_period_label || '',
+      })
+    : offer.pay_period_label || ''
+  if (!offer.pay_min && !offer.pay_max) return i18n.t('format.salaryNotDisclosed')
 
   const min = offer.pay_min ? formatNumber(Number(offer.pay_min)) : null
   const max = offer.pay_max ? formatNumber(Number(offer.pay_max)) : null
 
-  if (min && max) return `${min} – ${max} MAD ${periodLabel}`
-  if (min) return `From ${min} MAD ${periodLabel}`
-  return `Up to ${max} MAD ${periodLabel}`
+  if (min && max) return i18n.t('format.salaryRange', { min, max, period: periodLabel })
+  if (min) return i18n.t('format.salaryFrom', { min, period: periodLabel })
+  return i18n.t('format.salaryUpTo', { max, period: periodLabel })
 }
 
 export function formatDate(value, options = {}) {
   if (!value) return ''
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -34,15 +48,15 @@ export function timeAgo(value) {
   const diff = Date.now() - new Date(value).getTime()
   const minutes = Math.round(diff / 60000)
 
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes}m ago`
+  if (minutes < 1) return i18n.t('format.justNow')
+  if (minutes < 60) return i18n.t('format.minutesAgo', { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return i18n.t('format.hoursAgo', { count: hours })
   const days = Math.round(hours / 24)
-  if (days < 30) return `${days}d ago`
+  if (days < 30) return i18n.t('format.daysAgo', { count: days })
   const months = Math.round(days / 30)
-  if (months < 12) return `${months}mo ago`
-  return `${Math.round(months / 12)}y ago`
+  if (months < 12) return i18n.t('format.monthsAgo', { count: months })
+  return i18n.t('format.yearsAgo', { count: Math.round(months / 12) })
 }
 
 export function initials(name = '') {

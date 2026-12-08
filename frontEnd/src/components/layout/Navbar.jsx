@@ -1,33 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell,
   Bookmark,
   Briefcase,
   Building2,
   ChevronDown,
   GraduationCap,
-  LayoutDashboard,
   LogOut,
   Menu,
   MessageCircle,
   Plus,
   UserRound,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Brand } from '../Brand'
 import { NotificationBell } from './NotificationBell'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { useAuthStore } from '../../stores/authStore'
 import { useConversations } from '../../hooks/useChat'
 import { useUiStore } from '../../stores/uiStore'
 import { cn, initials } from '../../lib/format'
+import { roleLabel } from '../../lib/enums'
 
 const publicLinks = [
-  { to: '/jobs', label: 'Jobs', icon: Briefcase },
-  { to: '/trainings', label: 'Trainings', icon: GraduationCap },
-  { to: '/companies', label: 'Companies', icon: Building2 },
+  { to: '/jobs', labelKey: 'nav.jobs', icon: Briefcase },
+  { to: '/trainings', labelKey: 'nav.trainings', icon: GraduationCap },
+  { to: '/companies', labelKey: 'nav.companies', icon: Building2 },
 ]
 
 export function Navbar() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const user = useAuthStore((state) => state.user)
@@ -82,7 +84,7 @@ export function Navbar() {
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 lg:hidden"
-              aria-label="Open navigation"
+              aria-label={t('nav.openNavigation')}
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -91,7 +93,7 @@ export function Navbar() {
               type="button"
               onClick={toggleMobileMenu}
               className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 md:hidden"
-              aria-label="Open navigation"
+              aria-label={t('nav.openNavigation')}
               aria-expanded={mobileMenuOpen}
             >
               <Menu className="h-5 w-5" />
@@ -101,10 +103,10 @@ export function Navbar() {
           <Brand />
 
           {!user ? (
-            <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Main">
-              {publicLinks.map(({ to, label }) => (
+            <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label={t('nav.main')}>
+              {publicLinks.map(({ to, labelKey }) => (
                 <NavLink key={to} to={to} className={navLinkClass}>
-                  {label}
+                  {t(labelKey)}
                 </NavLink>
               ))}
             </nav>
@@ -112,13 +114,14 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
+          <LanguageSwitcher className="mr-1 hidden sm:inline-flex" />
           {user ? (
             <>
               <NotificationBell />
               <Link
                 to="/messages"
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-                aria-label="Messages"
+                aria-label={t('nav.messages')}
               >
                 <MessageCircle className="h-5 w-5" />
                 {unreadMessages > 0 ? (
@@ -136,7 +139,7 @@ export function Navbar() {
                   className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:inline-flex"
                 >
                   <Plus className="h-4 w-4" />
-                  Post an offer
+                  {t('nav.postOffer')}
                 </Link>
               ) : (
                 <Link
@@ -144,7 +147,7 @@ export function Navbar() {
                   className="hidden items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex"
                 >
                   <Bookmark className="h-4 w-4" />
-                  Saved
+                  {t('nav.saved')}
                 </Link>
               )}
 
@@ -174,7 +177,7 @@ export function Navbar() {
                       <p className="truncate text-sm font-semibold text-slate-800">{user.name}</p>
                       <p className="truncate text-xs text-slate-500">{user.email}</p>
                       <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-brand-600">
-                        {user.role_label || user.role}
+                        {roleLabel(t, user)}
                       </p>
                     </div>
                     {/* <MenuLink to={dashboardPath} icon={LayoutDashboard} onClick={() => setMenuOpen(false)}>
@@ -190,7 +193,7 @@ export function Navbar() {
                         </MenuLink>
                       </>
                     ) : (
-                      <>
+                      <>d
                         <MenuLink to="/applications" icon={Briefcase} onClick={() => setMenuOpen(false)}>
                           My applications
                         </MenuLink>
@@ -206,7 +209,7 @@ export function Navbar() {
                       Messages
                     </MenuLink> */}
                     <MenuLink to="/profile" icon={UserRound} onClick={() => setMenuOpen(false)}>
-                      Profile & settings
+                      {t('nav.profileSettings')}
                     </MenuLink>
                     <button
                       type="button"
@@ -214,7 +217,7 @@ export function Navbar() {
                       className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
                     >
                       <LogOut className="h-4 w-4" />
-                      Sign out
+                      {t('nav.signOut')}
                     </button>
                   </div>
                 ) : null}
@@ -226,13 +229,13 @@ export function Navbar() {
                 to="/login"
                 className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
               >
-                Log in
+                {t('nav.logIn')}
               </Link>
               <Link
                 to="/register"
                 className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
               >
-                Get started
+                {t('nav.getStarted')}
               </Link>
             </>
           )}
@@ -240,8 +243,11 @@ export function Navbar() {
       </div>
 
       {!user && mobileMenuOpen ? (
-        <nav className="border-t border-slate-200 bg-white px-4 py-2 md:hidden" aria-label="Main">
-          {publicLinks.map(({ to, label, icon: Icon }) => (
+        <nav className="border-t border-slate-200 bg-white px-4 py-2 md:hidden" aria-label={t('nav.main')}>
+          <div className="mb-2 md:hidden">
+            <LanguageSwitcher className="w-full justify-center" />
+          </div>
+          {publicLinks.map(({ to, labelKey, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -256,7 +262,7 @@ export function Navbar() {
               }
             >
               <Icon className="h-4 w-4" />
-              {label}
+              {t(labelKey)}
             </NavLink>
           ))}
         </nav>

@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom'
 import { Bookmark, BookmarkCheck, Building2, Clock, MapPin, Wifi } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '../ui/Badge'
 import { useAuthStore } from '../../stores/authStore'
 import { useToggleSavedOffer } from '../../hooks/useOffers'
 import { cn, formatSalary, timeAgo } from '../../lib/format'
+import { enumLabel, statusLabel } from '../../lib/enums'
 
 export function OfferCard({ offer, className, actions = null }) {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const toggleSaved = useToggleSavedOffer()
   const isTraining = offer.type === 'TRAINING'
@@ -17,9 +20,9 @@ export function OfferCard({ offer, className, actions = null }) {
     event.stopPropagation()
     try {
       await toggleSaved.mutateAsync({ offerId: offer.id, saved: Boolean(offer.is_saved) })
-      toast.success(offer.is_saved ? 'Removed from saved offers' : 'Offer saved')
+      toast.success(offer.is_saved ? t('offerCard.removedToast') : t('offerCard.savedToast'))
     } catch {
-      toast.error('Could not update saved offers')
+      toast.error(t('offerCard.saveError'))
     }
   }
 
@@ -33,16 +36,20 @@ export function OfferCard({ offer, className, actions = null }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone={isTraining ? 'bg-accent-50 text-accent-700 ring-accent-200' : 'bg-brand-50 text-brand-700 ring-brand-200'}>
-            {isTraining ? 'Training' : offer.contract_type_label || 'Job'}
+            {isTraining
+              ? t('offerCard.training')
+              : enumLabel(t, 'contractType', offer.contract_type, offer.contract_type_label) || t('offerCard.job')}
           </Badge>
-          {offer.work_mode_label ? (
+          {offer.work_mode ? (
             <Badge>
               <Wifi className="h-3 w-3" />
-              {offer.work_mode_label}
+              {enumLabel(t, 'workMode', offer.work_mode, offer.work_mode_label)}
             </Badge>
           ) : null}
           {offer.status && offer.status !== 'PUBLISHED' ? (
-            <Badge tone="bg-amber-50 text-amber-700 ring-amber-200">{offer.status_label}</Badge>
+            <Badge tone="bg-amber-50 text-amber-700 ring-amber-200">
+              {statusLabel(t, offer.status, offer.status_label)}
+            </Badge>
           ) : null}
         </div>
 
@@ -51,7 +58,7 @@ export function OfferCard({ offer, className, actions = null }) {
             type="button"
             onClick={handleSave}
             disabled={toggleSaved.isPending}
-            aria-label={offer.is_saved ? 'Remove from saved offers' : 'Save offer'}
+            aria-label={offer.is_saved ? t('offerCard.removeSaved') : t('offerCard.saveOffer')}
             className={cn(
               'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition',
               offer.is_saved
@@ -72,7 +79,7 @@ export function OfferCard({ offer, className, actions = null }) {
 
       <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
         <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-        <span className="truncate">{offer.organization?.name || 'JobBridge partner'}</span>
+        <span className="truncate">{offer.organization?.name || t('offerCard.partner')}</span>
       </p>
 
       {offer.summary ? (
@@ -90,7 +97,7 @@ export function OfferCard({ offer, className, actions = null }) {
           <Clock className="h-3.5 w-3.5 text-slate-400" />
           {timeAgo(offer.published_at || offer.created_at)}
         </span>
-        {offer.experience_label ? <span>{offer.experience_label}</span> : null}
+        {offer.experience ? <span>{enumLabel(t, 'experienceLevel', offer.experience, offer.experience_label)}</span> : null}
       </div>
 
       {offer.skills?.length ? (
@@ -110,14 +117,16 @@ export function OfferCard({ offer, className, actions = null }) {
 
       <div className="mt-auto flex items-end justify-between gap-3 pt-5">
         <p className="text-sm font-semibold text-slate-800">
-          {isTraining ? (offer.training_detail?.provider || 'Training program') : formatSalary(offer)}
+          {isTraining
+            ? offer.training_detail?.provider || t('offerCard.trainingProgram')
+            : formatSalary(offer)}
         </p>
         {actions ?? (
           <Link
             to={`/offers/${offer.id}`}
             className="text-sm font-semibold text-brand-600 transition hover:text-brand-700"
           >
-            View details →
+            {t('offerCard.viewDetails')}
           </Link>
         )}
       </div>

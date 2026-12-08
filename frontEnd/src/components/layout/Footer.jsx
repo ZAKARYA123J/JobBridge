@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
 import { BriefcaseBusiness, Globe2, Share2, Mail } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 const currentYear = new Date().getFullYear()
 
 export function Footer() {
+  const { t } = useTranslation()
+
   return (
     <footer className="mt-20 border-t border-slate-200 bg-white">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
@@ -17,30 +20,30 @@ export function Footer() {
             </span>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-6 text-slate-500">
-            The bridge between ambitious talent and the companies building tomorrow&apos;s Morocco.
+            {t('footer.tagline')}
           </p>
         </div>
 
         <FooterColumn
-          title="Explore"
+          title={t('footer.explore')}
           links={[
-            { to: '/jobs', label: 'Find a job' },
-            { to: '/trainings', label: 'Training programs' },
-            { to: '/companies', label: 'Companies' },
+            { to: '/jobs', label: t('footer.findJob') },
+            { to: '/trainings', label: t('footer.trainingPrograms') },
+            { to: '/companies', label: t('footer.companies') },
           ]}
         />
         <FooterColumn
-          title="For recruiters"
+          title={t('footer.forRecruiters')}
           links={[
-            { to: '/register?role=RECRUITER', label: 'Create a recruiter account' },
-            { to: '/recruiter/offers/new', label: 'Post an offer' },
-            { to: '/dashboard', label: 'Recruiter dashboard' },
+            { to: '/register?role=RECRUITER', label: t('footer.createRecruiterAccount') },
+            { to: '/recruiter/offers/new', label: t('footer.postOffer') },
+            { to: '/dashboard', label: t('footer.recruiterDashboard') },
           ]}
         />
 
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">Stay in touch</h3>
-          <p className="mt-3 text-sm text-slate-500">Questions or feedback? We&apos;d love to hear from you.</p>
+          <h3 className="text-sm font-semibold text-slate-900">{t('footer.stayInTouch')}</h3>
+          <p className="mt-3 text-sm text-slate-500">{t('footer.feedback')}</p>
           <a
             href="mailto:hello@jobbridge.ma"
             className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700"
@@ -61,8 +64,8 @@ export function Footer() {
 
       <div className="border-t border-slate-100">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-slate-500 sm:flex-row">
-          <p>© {currentYear} JobBridge. All rights reserved.</p>
-          <p>Made with care in Morocco.</p>
+          <p>{t('footer.rights', { year: currentYear })}</p>
+          <p>{t('footer.madeIn')}</p>
         </div>
       </div>
     </footer>

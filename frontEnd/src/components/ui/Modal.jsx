@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 export function Modal({ open, onClose, title, description, children, size = 'md' }) {
+  const { t } = useTranslation()
+
   useEffect(() => {
     if (!open) return undefined
 
@@ -27,7 +30,7 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
       <button
         type="button"
         className="absolute inset-0 cursor-default"
-        aria-label="Close dialog"
+        aria-label={t('common.close')}
         onClick={onClose}
       />
       <div
@@ -45,7 +48,7 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close"
+            aria-label={t('common.close')}
           >
             <X className="h-5 w-5" />
           </button>

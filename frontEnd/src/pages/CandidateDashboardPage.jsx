@@ -9,6 +9,7 @@ import {
   Search,
   UserRound,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { DashboardHeader } from '../components/dashboard/DashboardHeader'
 import { StatCard } from '../components/dashboard/StatCard'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
@@ -17,10 +18,12 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAuthStore } from '../stores/authStore'
 import { formatDate, initials } from '../lib/format'
+import { roleLabel } from '../lib/enums'
 
 const pipelineOrder = ['PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
 
 export function CandidateDashboardPage() {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const { data, isLoading } = useDashboard()
 
@@ -34,40 +37,40 @@ export function CandidateDashboardPage() {
   return (
     <div className="container-page py-8">
       <DashboardHeader
-        eyebrow="Candidate space"
-        title={`Hello, ${user?.name?.split(' ')[0] || 'there'} 👋`}
-        description="Here's what's happening with your job search."
-        action={{ to: '/jobs', label: 'Find jobs' }}
+        eyebrow={t('candidateDashboard.eyebrow')}
+        title={t('candidateDashboard.title', { name: user?.name?.split(' ')[0] || t('common.there') })}
+        description={t('candidateDashboard.description')}
+        action={{ to: '/jobs', label: t('candidateDashboard.findJobs') }}
       />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={Briefcase}
-          label="Applications"
+          label={t('candidateDashboard.statApplications')}
           value={stats.applications ?? 0}
-          hint="Total sent"
+          hint={t('candidateDashboard.statApplicationsHint')}
           to="/applications"
         />
         <StatCard
           icon={Bookmark}
-          label="Saved offers"
+          label={t('candidateDashboard.statSaved')}
           value={stats.saved_offers ?? 0}
-          hint="Your shortlist"
+          hint={t('candidateDashboard.statSavedHint')}
           tone="emerald"
           to="/saved"
         />
         <StatCard
           icon={Clock3}
-          label="Pending"
+          label={t('candidateDashboard.statPending')}
           value={stats.pending_applications ?? 0}
-          hint="Awaiting review"
+          hint={t('candidateDashboard.statPendingHint')}
           tone="amber"
         />
         <StatCard
           icon={CalendarCheck2}
-          label="In progress"
+          label={t('candidateDashboard.statInProgress')}
           value={stats.interviews ?? 0}
-          hint="Shortlisted or accepted"
+          hint={t('candidateDashboard.statInProgressHint')}
           tone="violet"
         />
       </div>
@@ -76,25 +79,25 @@ export function CandidateDashboardPage() {
         <div className="space-y-6">
           <section className="card">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Recent applications</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('candidateDashboard.recentApplications')}</h2>
               <Link
                 to="/applications"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
               >
-                View all
+                {t('candidateDashboard.viewAll')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
             {applications.length === 0 ? (
               <div className="px-5 py-10 text-center">
-                <p className="text-sm text-slate-500">You haven&apos;t applied to any offers yet.</p>
+                <p className="text-sm text-slate-500">{t('candidateDashboard.noApplications')}</p>
                 <Link
                   to="/jobs"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
                 >
                   <Search className="h-4 w-4" />
-                  Browse jobs
+                  {t('candidateDashboard.browseJobs')}
                 </Link>
               </div>
             ) : (
@@ -128,12 +131,14 @@ export function CandidateDashboardPage() {
           </section>
 
           <section className="card p-5">
-            <h2 className="text-base font-semibold text-slate-900">Application pipeline</h2>
-            <p className="mt-1 text-sm text-slate-500">A snapshot of every stage across your applications.</p>
+            <h2 className="text-base font-semibold text-slate-900">{t('candidateDashboard.pipeline')}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t('candidateDashboard.pipelineDesc')}</p>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {pipelineOrder.map((status) => (
                 <div key={status} className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3">
-                  <p className="text-xs font-medium capitalize text-slate-500">{status.toLowerCase()}</p>
+                  <p className="text-xs font-medium capitalize text-slate-500">
+                    {t(`statuses.${status}`)}
+                  </p>
                   <p className="mt-1 text-xl font-bold text-slate-900">{byStatus[status] ?? 0}</p>
                 </div>
               ))}
@@ -154,30 +159,30 @@ export function CandidateDashboardPage() {
             </div>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">Account</dt>
-                <dd className="font-medium text-slate-800">{user?.role_label || user?.role}</dd>
+                <dt className="text-slate-500">{t('candidateDashboard.account')}</dt>
+                <dd className="font-medium text-slate-800">{roleLabel(t, user)}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-slate-500">Member since</dt>
+                <dt className="text-slate-500">{t('candidateDashboard.memberSince')}</dt>
                 <dd className="font-medium text-slate-800">{formatDate(user?.created_at)}</dd>
               </div>
             </dl>
             <div className="mt-4 flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-xs text-brand-800">
               <UserRound className="h-4 w-4 shrink-0" />
-              Keep your CV up to date to stand out.
+              {t('candidateDashboard.keepCv')}
             </div>
           </section>
 
           <section className="card">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Saved offers</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('candidateDashboard.savedOffers')}</h2>
               <Link to="/saved" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-                View all
+                {t('candidateDashboard.viewAll')}
               </Link>
             </div>
             {savedOffers.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-slate-500">
-                Save offers you like to find them here.
+                {t('candidateDashboard.noSaved')}
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -200,11 +205,11 @@ export function CandidateDashboardPage() {
           {applications.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="Ready to start?"
-              description="Browse live opportunities and send your first application."
+              title={t('candidateDashboard.readyTitle')}
+              description={t('candidateDashboard.readyDesc')}
               action={
                 <Link to="/jobs" className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">
-                  Explore jobs
+                  {t('candidateDashboard.exploreJobs')}
                 </Link>
               }
             />

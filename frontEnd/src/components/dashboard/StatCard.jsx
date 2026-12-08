@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/format'
 
 const tones = {
@@ -12,6 +13,7 @@ const tones = {
 }
 
 export function StatCard({ icon: Icon, label, value, hint, tone = 'brand', to }) {
+  const { t } = useTranslation()
   const content = (
     <div className="card flex items-start justify-between gap-3 p-5 transition hover:border-brand-200 hover:shadow-md">
       <div>
@@ -30,7 +32,7 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'brand', to })
       <Link to={to} className="block">
         {content}
         <span className="sr-only">
-          View {label}
+          {t('common.view')} {label}
           <ArrowUpRight className="inline h-3 w-3" />
         </span>
       </Link>

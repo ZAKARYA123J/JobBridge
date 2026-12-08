@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Pagination } from '../components/ui/Pagination'
 import { PageLoader } from '../components/ui/Spinner'
@@ -13,6 +14,7 @@ import {
 import { cn, timeAgo } from '../lib/format'
 
 export function NotificationsPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const notificationsQuery = useNotifications({ page })
@@ -33,14 +35,14 @@ export function NotificationsPage() {
     <div className="container-page max-w-4xl py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Inbox</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t('notifications.eyebrow')}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Notifications
+            {t('notifications.title')}
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {unread > 0
-              ? `${unread} unread notification${unread === 1 ? '' : 's'}`
-              : 'You are all caught up.'}
+              ? t('notifications.unread', { count: unread })
+              : t('notifications.allCaughtUp')}
           </p>
         </div>
         {unread > 0 ? (
@@ -51,7 +53,7 @@ export function NotificationsPage() {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
           >
             <CheckCheck className="h-4 w-4" />
-            Mark all as read
+            {t('notifications.markAllRead')}
           </button>
         ) : null}
       </div>
@@ -62,8 +64,8 @@ export function NotificationsPage() {
         ) : notifications.length === 0 ? (
           <EmptyState
             icon={Bell}
-            title="No notifications yet"
-            description="Application updates and new messages will appear here."
+            title={t('notifications.emptyTitle')}
+            description={t('notifications.emptyDesc')}
           />
         ) : (
           <div className="space-y-3">
@@ -94,7 +96,7 @@ export function NotificationsPage() {
                     </span>
                     {!notification.is_read ? (
                       <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                        New
+                        {t('notifications.new')}
                       </span>
                     ) : null}
                   </span>

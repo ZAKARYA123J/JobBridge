@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { FileText, Send, UploadCloud } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { Modal } from '../ui/Modal'
 import { useApplyToOffer } from '../../hooks/useApplications'
 import { getErrorMessage } from '../../lib/api'
 
 export function ApplyModal({ open, onClose, offer }) {
+  const { t } = useTranslation()
   const [coverLetter, setCoverLetter] = useState('')
   const [cv, setCv] = useState(null)
   const apply = useApplyToOffer()
@@ -20,16 +22,16 @@ export function ApplyModal({ open, onClose, offer }) {
   async function handleSubmit(event) {
     event.preventDefault()
     if (!cv) {
-      toast.error('Please attach your CV to apply.')
+      toast.error(t('apply.noCv'))
       return
     }
 
     try {
       await apply.mutateAsync({ offerId: offer.id, coverLetter, cv })
-      toast.success('Application sent! The recruiter will be in touch.')
+      toast.success(t('apply.success'))
       handleClose()
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not send your application.'))
+      toast.error(getErrorMessage(error, t('apply.error')))
     }
   }
 
@@ -37,13 +39,13 @@ export function ApplyModal({ open, onClose, offer }) {
     <Modal
       open={open}
       onClose={handleClose}
-      title={`Apply — ${offer?.title || ''}`}
-      description="Your CV is shared with the recruiter only."
+      title={t('apply.title', { title: offer?.title || '' })}
+      description={t('apply.description')}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label htmlFor="apply-cv" className="field-label">
-            CV <span className="text-rose-500">*</span>
+            {t('apply.cv')} <span className="text-rose-500">*</span>
           </label>
           <label
             htmlFor="apply-cv"
@@ -53,13 +55,13 @@ export function ApplyModal({ open, onClose, offer }) {
               <>
                 <FileText className="h-7 w-7 text-brand-600" />
                 <span className="text-sm font-medium text-slate-800">{cv.name}</span>
-                <span className="text-xs text-slate-500">Click to choose a different file</span>
+                <span className="text-xs text-slate-500">{t('apply.chooseDifferent')}</span>
               </>
             ) : (
               <>
                 <UploadCloud className="h-7 w-7 text-slate-400" />
-                <span className="text-sm font-medium text-slate-700">Upload your CV</span>
-                <span className="text-xs text-slate-500">PDF, DOC or DOCX · max 4 MB</span>
+                <span className="text-sm font-medium text-slate-700">{t('apply.upload')}</span>
+                <span className="text-xs text-slate-500">{t('apply.fileHint')}</span>
               </>
             )}
             <input
@@ -74,7 +76,8 @@ export function ApplyModal({ open, onClose, offer }) {
 
         <div>
           <label htmlFor="apply-cover-letter" className="field-label">
-            Cover letter <span className="font-normal text-slate-400">(optional)</span>
+            {t('apply.coverLetter')}{' '}
+            <span className="font-normal text-slate-400">({t('common.optional')})</span>
           </label>
           <textarea
             id="apply-cover-letter"
@@ -82,7 +85,7 @@ export function ApplyModal({ open, onClose, offer }) {
             onChange={(event) => setCoverLetter(event.target.value)}
             rows={6}
             maxLength={5000}
-            placeholder="Tell the recruiter why you're a great fit…"
+            placeholder={t('apply.coverLetterPlaceholder')}
             className="field-textarea"
           />
         </div>
@@ -93,7 +96,7 @@ export function ApplyModal({ open, onClose, offer }) {
             onClick={handleClose}
             className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           >
-            Cancel
+            {t('apply.cancel')}
           </button>
           <button
             type="submit"
@@ -101,7 +104,7 @@ export function ApplyModal({ open, onClose, offer }) {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
-            {apply.isPending ? 'Sending…' : 'Send application'}
+            {apply.isPending ? t('apply.sending') : t('apply.sendApplication')}
           </button>
         </div>
       </form>

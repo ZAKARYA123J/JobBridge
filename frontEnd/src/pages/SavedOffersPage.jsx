@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Bookmark } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { DashboardHeader } from '../components/dashboard/DashboardHeader'
 import { OfferCard } from '../components/offers/OfferCard'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -9,6 +10,7 @@ import { useSavedOffers } from '../hooks/useOffers'
 import { useState } from 'react'
 
 export function SavedOffersPage() {
+  const { t } = useTranslation()
   const [page, setPage] = useState(1)
   const savedQuery = useSavedOffers(page)
   const offers = savedQuery.data?.data || []
@@ -17,10 +19,10 @@ export function SavedOffersPage() {
   return (
     <div className="container-page py-8">
       <DashboardHeader
-        eyebrow="Candidate space"
-        title="Saved offers"
-        description="Your shortlist of opportunities to revisit."
-        action={{ to: '/jobs', label: 'Find more jobs' }}
+        eyebrow={t('saved.eyebrow')}
+        title={t('saved.title')}
+        description={t('saved.description')}
+        action={{ to: '/jobs', label: t('saved.findMore') }}
       />
 
       <div className="mt-6">
@@ -29,11 +31,11 @@ export function SavedOffersPage() {
         ) : offers.length === 0 ? (
           <EmptyState
             icon={Bookmark}
-            title="No saved offers yet"
-            description="Tap the bookmark icon on any job or training to save it for later."
+            title={t('saved.emptyTitle')}
+            description={t('saved.emptyDesc')}
             action={
               <Link to="/jobs" className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white">
-                Explore offers
+                {t('saved.explore')}
               </Link>
             }
           />

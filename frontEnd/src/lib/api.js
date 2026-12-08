@@ -1,4 +1,5 @@
 import axios from 'axios'
+import i18n from '../i18n'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -35,7 +36,7 @@ api.interceptors.response.use(
   },
 )
 
-export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
+export function getErrorMessage(error, fallback = i18n.t('common.genericError')) {
   if (error?.response?.data?.message) return error.response.data.message
   if (error?.response?.data?.errors) {
     const first = Object.values(error.response.data.errors)[0]

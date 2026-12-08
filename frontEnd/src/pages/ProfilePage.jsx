@@ -13,12 +13,15 @@ import {
   UserRound,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { Modal } from '../components/ui/Modal'
 import { useProfile, useDeleteAccount, useUpdatePassword, useUpdateProfile } from '../hooks/useProfile'
 import { getErrorMessage } from '../lib/api'
 import { formatDate, initials } from '../lib/format'
+import { roleLabel } from '../lib/enums'
 
 export function ProfilePage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const profileQuery = useProfile()
   const updateProfile = useUpdateProfile()
@@ -56,7 +59,7 @@ export function ProfilePage() {
     event.preventDefault()
 
     if (!form.name.trim() || !form.email.trim()) {
-      toast.error('Name and email are required.')
+      toast.error(t('profile.nameEmailRequired'))
       return
     }
 
@@ -70,9 +73,9 @@ export function ProfilePage() {
         website: form.website.trim() || null,
         bio: form.bio.trim() || null,
       })
-      toast.success('Profile updated.')
+      toast.success(t('profile.updated'))
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not update your profile.'))
+      toast.error(getErrorMessage(error, t('profile.updateError')))
     }
   }
 
@@ -80,16 +83,16 @@ export function ProfilePage() {
     event.preventDefault()
 
     if (passwordForm.password !== passwordForm.password_confirmation) {
-      toast.error('New passwords do not match.')
+      toast.error(t('profile.newPasswordsMismatch'))
       return
     }
 
     try {
       await updatePassword.mutateAsync(passwordForm)
       setPasswordForm({ current_password: '', password: '', password_confirmation: '' })
-      toast.success('Password changed.')
+      toast.success(t('profile.passwordChanged'))
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not change your password.'))
+      toast.error(getErrorMessage(error, t('profile.passwordError')))
     }
   }
 
@@ -98,10 +101,10 @@ export function ProfilePage() {
 
     try {
       await deleteAccount.mutateAsync({ current_password: deletePassword })
-      toast.success('Your account has been deleted.')
+      toast.success(t('profile.accountDeleted'))
       navigate('/')
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not delete your account.'))
+      toast.error(getErrorMessage(error, t('profile.deleteError')))
     }
   }
 
@@ -110,7 +113,7 @@ export function ProfilePage() {
       <div className="container-page py-16">
         <div className="card flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" />
-          Loading your profile…
+          {t('profile.loading')}
         </div>
       </div>
     )
@@ -128,12 +131,12 @@ export function ProfilePage() {
             <div className="pb-1">
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">{profile.name}</h1>
               <p className="mt-1 text-sm text-slate-500">
-                {profile.headline || 'Add a headline so people know what you do.'}
+                {profile.headline || t('profile.headlinePlaceholder')}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700">
                   <BadgeCheck className="h-3.5 w-3.5" />
-                  {profile.role_label || profile.role}
+                  {roleLabel(t, profile)}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5" />
@@ -146,7 +149,7 @@ export function ProfilePage() {
                   </span>
                 ) : null}
                 {profile.created_at ? (
-                  <span>Member since {formatDate(profile.created_at)}</span>
+                  <span>{t('profile.memberSince', { date: formatDate(profile.created_at) })}</span>
                 ) : null}
               </div>
             </div>
@@ -158,16 +161,16 @@ export function ProfilePage() {
         <form onSubmit={handleProfileSubmit} className="card p-6">
           <div className="flex items-center gap-2">
             <UserRound className="h-5 w-5 text-brand-600" />
-            <h2 className="text-base font-semibold text-slate-900">Personal information</h2>
+            <h2 className="text-base font-semibold text-slate-900">{t('profile.personalInfo')}</h2>
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            This information is shown on your profile and helps recruiters or candidates reach you.
+            {t('profile.personalInfoDesc')}
           </p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="profile-name" className="field-label">
-                Full name <span className="text-rose-500">*</span>
+                {t('profile.fullName')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="profile-name"
@@ -180,7 +183,7 @@ export function ProfilePage() {
             </div>
             <div>
               <label htmlFor="profile-email" className="field-label">
-                Email <span className="text-rose-500">*</span>
+                {t('profile.email')} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="profile-email"
@@ -193,33 +196,33 @@ export function ProfilePage() {
             </div>
             <div>
               <label htmlFor="profile-phone" className="field-label">
-                Phone
+                {t('profile.phone')}
               </label>
               <input
                 id="profile-phone"
                 type="tel"
                 value={form.phone}
                 onChange={(event) => update('phone', event.target.value)}
-                placeholder="+212 6 00 00 00 00"
+                placeholder={t('profile.phonePlaceholder')}
                 className="field-input"
               />
             </div>
             <div>
               <label htmlFor="profile-location" className="field-label">
-                Location
+                {t('profile.location')}
               </label>
               <input
                 id="profile-location"
                 type="text"
                 value={form.location}
                 onChange={(event) => update('location', event.target.value)}
-                placeholder="Casablanca, Morocco"
+                placeholder={t('profile.locationPlaceholder')}
                 className="field-input"
               />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="profile-headline" className="field-label">
-                Headline
+                {t('profile.headline')}
               </label>
               <input
                 id="profile-headline"
@@ -227,26 +230,26 @@ export function ProfilePage() {
                 maxLength={255}
                 value={form.headline}
                 onChange={(event) => update('headline', event.target.value)}
-                placeholder="e.g. Full stack developer · Laravel & React"
+                placeholder={t('profile.headlineExample')}
                 className="field-input"
               />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="profile-website" className="field-label">
-                Website
+                {t('profile.website')}
               </label>
               <input
                 id="profile-website"
                 type="url"
                 value={form.website}
                 onChange={(event) => update('website', event.target.value)}
-                placeholder="https://your-portfolio.com"
+                placeholder={t('profile.websitePlaceholder')}
                 className="field-input"
               />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="profile-bio" className="field-label">
-                About you
+                {t('profile.about')}
               </label>
               <textarea
                 id="profile-bio"
@@ -254,7 +257,7 @@ export function ProfilePage() {
                 maxLength={2000}
                 value={form.bio}
                 onChange={(event) => update('bio', event.target.value)}
-                placeholder="A short introduction about your experience, skills and what you are looking for."
+                placeholder={t('profile.aboutPlaceholder')}
                 className="field-textarea"
               />
               <p className="mt-1 text-xs text-slate-400">{form.bio.length}/2000</p>
@@ -271,7 +274,7 @@ export function ProfilePage() {
             ) : (
               <Save className="h-4 w-4" />
             )}
-            {updateProfile.isPending ? 'Saving…' : 'Save changes'}
+            {updateProfile.isPending ? t('profile.saving') : t('profile.saveChanges')}
           </button>
         </form>
 
@@ -280,7 +283,7 @@ export function ProfilePage() {
             <section className="card p-6">
               <div className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-brand-600" />
-                <h2 className="text-base font-semibold text-slate-900">Organizations</h2>
+                <h2 className="text-base font-semibold text-slate-900">{t('profile.organizations')}</h2>
               </div>
               <ul className="mt-4 space-y-3">
                 {profile.organizations.map((organization) => (
@@ -301,14 +304,14 @@ export function ProfilePage() {
           <form onSubmit={handlePasswordSubmit} className="card p-6">
             <div className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-semibold text-slate-900">Password</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('profile.password')}</h2>
             </div>
-            <p className="mt-1 text-sm text-slate-500">Use a strong password you do not reuse.</p>
+            <p className="mt-1 text-sm text-slate-500">{t('profile.passwordHint')}</p>
 
             <div className="mt-4 space-y-4">
               <div>
                 <label htmlFor="current-password" className="field-label">
-                  Current password
+                  {t('profile.currentPassword')}
                 </label>
                 <input
                   id="current-password"
@@ -322,7 +325,7 @@ export function ProfilePage() {
               </div>
               <div>
                 <label htmlFor="new-password" className="field-label">
-                  New password
+                  {t('profile.newPassword')}
                 </label>
                 <input
                   id="new-password"
@@ -336,7 +339,7 @@ export function ProfilePage() {
               </div>
               <div>
                 <label htmlFor="confirm-password" className="field-label">
-                  Confirm new password
+                  {t('profile.confirmNewPassword')}
                 </label>
                 <input
                   id="confirm-password"
@@ -358,18 +361,17 @@ export function ProfilePage() {
               className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {updatePassword.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {updatePassword.isPending ? 'Updating…' : 'Update password'}
+              {updatePassword.isPending ? t('profile.updating') : t('profile.updatePassword')}
             </button>
           </form>
 
           <section className="card border-rose-200 p-6">
             <div className="flex items-center gap-2">
               <Trash2 className="h-5 w-5 text-rose-600" />
-              <h2 className="text-base font-semibold text-slate-900">Delete account</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('profile.deleteAccount')}</h2>
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Permanently delete your account, applications, saved offers and conversations. This
-              action cannot be undone.
+              {t('profile.deleteAccountDesc')}
             </p>
             <button
               type="button"
@@ -377,7 +379,7 @@ export function ProfilePage() {
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
             >
               <Trash2 className="h-4 w-4" />
-              Delete my account
+              {t('profile.deleteMyAccount')}
             </button>
           </section>
         </div>
@@ -389,14 +391,14 @@ export function ProfilePage() {
           setDeleteOpen(false)
           setDeletePassword('')
         }}
-        title="Delete your account?"
-        description="All of your data will be removed. Enter your password to confirm."
+        title={t('profile.deleteTitle')}
+        description={t('profile.deleteDesc')}
         size="sm"
       >
         <form onSubmit={handleDeleteAccount} className="space-y-4">
           <div>
             <label htmlFor="delete-password" className="field-label">
-              Current password
+              {t('profile.currentPassword')}
             </label>
             <input
               id="delete-password"
@@ -417,7 +419,7 @@ export function ProfilePage() {
               }}
               className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -425,7 +427,7 @@ export function ProfilePage() {
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {deleteAccount.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-              {deleteAccount.isPending ? 'Deleting…' : 'Delete account'}
+              {deleteAccount.isPending ? t('profile.deleting') : t('profile.deleteConfirm')}
             </button>
           </div>
         </form>

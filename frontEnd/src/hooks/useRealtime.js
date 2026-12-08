@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import i18n from '../i18n'
 import { getEcho, disconnectEcho } from '../lib/echo'
 import { queryKeys } from '../lib/queryClient'
 import { useAuthStore } from '../stores/authStore'
@@ -46,7 +47,7 @@ export function useRealtime() {
       queryClient.invalidateQueries({ queryKey: queryKeys.conversations })
 
       if (message && message.sender?.id !== userId) {
-        toast(`${message.sender?.name || 'New message'}: ${message.body}`, {
+        toast(`${message.sender?.name || i18n.t('messages.newMessage')}: ${message.body}`, {
           id: `chat-message-${message.id}`,
           icon: '💬',
         })

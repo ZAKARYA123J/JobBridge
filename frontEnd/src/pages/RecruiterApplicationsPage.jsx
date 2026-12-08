@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, Mail, MessageSquare, UserRound, X } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageLoader } from '../components/ui/Spinner'
@@ -17,6 +18,7 @@ import { cn, formatDate, initials } from '../lib/format'
 const statuses = ['', 'PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
 
 export function RecruiterApplicationsPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const offerId = searchParams.get('offer_id') || ''
@@ -34,9 +36,9 @@ export function RecruiterApplicationsPage() {
   async function handleStatus(application, newStatus) {
     try {
       await updateStatus.mutateAsync({ id: application.id, status: newStatus })
-      toast.success('Application status updated.')
+      toast.success(t('recruiterApplications.statusUpdated'))
     } catch {
-      toast.error('Could not update this application.')
+      toast.error(t('recruiterApplications.statusError'))
     }
   }
 
@@ -45,7 +47,7 @@ export function RecruiterApplicationsPage() {
     try {
       await downloadApplicationCv(application)
     } catch {
-      toast.error('Could not download this CV.')
+      toast.error(t('recruiterApplications.downloadError'))
     } finally {
       setDownloadingId(null)
     }
@@ -59,7 +61,7 @@ export function RecruiterApplicationsPage() {
       })
       navigate(`/messages/${conversation.id}`)
     } catch {
-      toast.error('Could not start a conversation with this candidate.')
+      toast.error(t('recruiterApplications.messageError'))
     }
   }
 
@@ -67,31 +69,31 @@ export function RecruiterApplicationsPage() {
     <div className="container-page py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Recruiter space</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t('recruiterApplications.eyebrow')}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Applications
+            {t('recruiterApplications.title')}
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            {meta ? `${meta.total} application${meta.total === 1 ? '' : 's'}` : 'Review candidates'}
-            {offerId && filteredOffer ? ` for “${filteredOffer.title}”` : ''}
+            {meta ? t('recruiterApplications.count', { count: meta.total }) : t('recruiterApplications.review')}
+            {offerId && filteredOffer ? t('recruiterApplications.forOffer', { title: filteredOffer.title }) : ''}
           </p>
         </div>
         <Link
           to="/recruiter/offers"
           className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
         >
-          View my offers
+          {t('recruiterApplications.viewMyOffers')}
         </Link>
       </div>
 
       {offerId ? (
         <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700">
-          <span>Filtered by offer #{offerId}</span>
+          <span>{t('recruiterApplications.filteredBy', { id: offerId })}</span>
           <button
             type="button"
             onClick={() => setSearchParams({})}
             className="rounded-full p-0.5 hover:bg-brand-100"
-            aria-label="Clear offer filter"
+            aria-label={t('recruiterApplications.clearFilter')}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -108,13 +110,13 @@ export function RecruiterApplicationsPage() {
               setPage(1)
             }}
             className={cn(
-              'rounded-full border px-3.5 py-1.5 text-sm font-medium capitalize transition',
+              'rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
               status === option
                 ? 'border-brand-600 bg-brand-600 text-white'
                 : 'border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700',
             )}
           >
-            {option ? option.toLowerCase() : 'All'}
+            {option ? t(`statuses.${option}`) : t('recruiterApplications.all')}
           </button>
         ))}
       </div>
@@ -125,8 +127,8 @@ export function RecruiterApplicationsPage() {
         ) : applications.length === 0 ? (
           <EmptyState
             icon={UserRound}
-            title="No applications here yet"
-            description="When candidates apply to your offers, they will appear in this list."
+            title={t('recruiterApplications.emptyTitle')}
+            description={t('recruiterApplications.emptyDesc')}
           />
         ) : (
           <div className="space-y-3">
@@ -140,7 +142,7 @@ export function RecruiterApplicationsPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-900">
-                          {application.user?.name || 'Candidate'}
+                          {application.user?.name || t('recruiterApplications.candidate')}
                         </p>
                         <ApplicationStatusBadge
                           status={application.status}
@@ -149,7 +151,7 @@ export function RecruiterApplicationsPage() {
                       </div>
                       <p className="mt-0.5 truncate text-xs text-slate-500">{application.user?.email}</p>
                       <p className="mt-1.5 text-xs text-slate-500">
-                        Applied to{' '}
+                        {t('recruiterApplications.appliedTo')}{' '}
                         <Link
                           to={`/offers/${application.offer?.id}`}
                           className="font-semibold text-slate-700 hover:text-brand-600"
@@ -161,7 +163,7 @@ export function RecruiterApplicationsPage() {
                       {application.cover_letter ? (
                         <details className="mt-3 rounded-xl bg-slate-50 px-4 py-2.5">
                           <summary className="cursor-pointer text-xs font-semibold text-slate-600">
-                            Cover letter
+                            {t('recruiterApplications.coverLetter')}
                           </summary>
                           <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
                             {application.cover_letter}
@@ -173,7 +175,7 @@ export function RecruiterApplicationsPage() {
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <label htmlFor={`status-${application.id}`} className="sr-only">
-                      Application status
+                      {t('recruiterApplications.statusAria')}
                     </label>
                     <select
                       id={`status-${application.id}`}
@@ -182,11 +184,11 @@ export function RecruiterApplicationsPage() {
                       disabled={updateStatus.isPending}
                       className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-brand-500 disabled:opacity-60"
                     >
-                      <option value="PENDING">Pending</option>
-                      <option value="REVIEWED">Reviewed</option>
-                      <option value="SHORTLISTED">Shortlisted</option>
-                      <option value="ACCEPTED">Accepted</option>
-                      <option value="REJECTED">Rejected</option>
+                      <option value="PENDING">{t('statuses.PENDING')}</option>
+                      <option value="REVIEWED">{t('statuses.REVIEWED')}</option>
+                      <option value="SHORTLISTED">{t('statuses.SHORTLISTED')}</option>
+                      <option value="ACCEPTED">{t('statuses.ACCEPTED')}</option>
+                      <option value="REJECTED">{t('statuses.REJECTED')}</option>
                     </select>
 
                     {application.cv_url ? (
@@ -197,19 +199,21 @@ export function RecruiterApplicationsPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        {downloadingId === application.id ? 'Preparing…' : 'CV'}
+                        {downloadingId === application.id ? t('recruiterApplications.preparing') : t('recruiterApplications.cv')}
                       </button>
                     ) : null}
 
                     {application.user?.email ? (
                       <a
                         href={`mailto:${application.user.email}?subject=${encodeURIComponent(
-                          `Your application for ${application.offer?.title || 'our offer'}`,
+                          t('recruiterApplications.emailSubject', {
+                            title: application.offer?.title || t('recruiterApplications.title'),
+                          }),
                         )}`}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                       >
                         <Mail className="h-3.5 w-3.5" />
-                        Email
+                        {t('recruiterApplications.email')}
                       </a>
                     ) : null}
 
@@ -221,7 +225,7 @@ export function RecruiterApplicationsPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
                       >
                         <MessageSquare className="h-3.5 w-3.5" />
-                        Message
+                        {t('recruiterApplications.message')}
                       </button>
                     ) : null}
                   </div>

@@ -9,6 +9,7 @@ import {
   Send,
   Users,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { DashboardHeader } from '../components/dashboard/DashboardHeader'
 import { StatCard } from '../components/dashboard/StatCard'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
@@ -17,8 +18,10 @@ import { PageLoader } from '../components/ui/Spinner'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAuthStore } from '../stores/authStore'
 import { formatDate, initials, statusTone } from '../lib/format'
+import { enumLabel, statusLabel } from '../lib/enums'
 
 export function RecruiterDashboardPage() {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const { data, isLoading } = useDashboard()
 
@@ -32,40 +35,40 @@ export function RecruiterDashboardPage() {
   return (
     <div className="container-page py-8">
       <DashboardHeader
-        eyebrow="Recruiter space"
-        title={`Welcome back, ${user?.name?.split(' ')[0] || 'there'}`}
-        description="Manage your offers and keep your hiring pipeline moving."
-        action={{ to: '/recruiter/offers/new', label: 'Post an offer' }}
+        eyebrow={t('recruiterDashboard.eyebrow')}
+        title={t('recruiterDashboard.title', { name: user?.name?.split(' ')[0] || t('common.there') })}
+        description={t('recruiterDashboard.description')}
+        action={{ to: '/recruiter/offers/new', label: t('recruiterDashboard.postOffer') }}
       />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={Briefcase}
-          label="Published offers"
+          label={t('recruiterDashboard.statPublished')}
           value={stats.published_offers ?? 0}
-          hint={`${stats.offers ?? 0} offers in total`}
+          hint={t('recruiterDashboard.statPublishedHint', { count: stats.offers ?? 0 })}
           to="/recruiter/offers"
         />
         <StatCard
           icon={FileText}
-          label="Applications"
+          label={t('recruiterDashboard.statApplications')}
           value={stats.applications ?? 0}
-          hint="Across your offers"
+          hint={t('recruiterDashboard.statApplicationsHint')}
           tone="emerald"
           to="/recruiter/applications"
         />
         <StatCard
           icon={Clock3}
-          label="Pending review"
+          label={t('recruiterDashboard.statPending')}
           value={stats.pending_applications ?? 0}
-          hint="New applications to review"
+          hint={t('recruiterDashboard.statPendingHint')}
           tone="amber"
         />
         <StatCard
           icon={Building2}
-          label="Organizations"
+          label={t('recruiterDashboard.statOrganizations')}
           value={stats.organizations ?? 0}
-          hint="You manage"
+          hint={t('recruiterDashboard.statOrganizationsHint')}
           tone="violet"
         />
       </div>
@@ -74,19 +77,19 @@ export function RecruiterDashboardPage() {
         <div className="space-y-6">
           <section className="card">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Recent applications</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('recruiterDashboard.recentApplications')}</h2>
               <Link
                 to="/recruiter/applications"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
               >
-                View all
+                {t('recruiterDashboard.viewAll')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
             {recentApplications.length === 0 ? (
               <div className="px-5 py-10 text-center text-sm text-slate-500">
-                No applications yet. Publish an offer to start receiving candidates.
+                {t('recruiterDashboard.noApplications')}
               </div>
             ) : (
               <ul className="divide-y divide-slate-100">
@@ -101,7 +104,7 @@ export function RecruiterDashboardPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-800">
-                          {application.user?.name || 'Candidate'}
+                          {application.user?.name || t('recruiterDashboard.candidate')}
                         </p>
                         <p className="truncate text-xs text-slate-500">
                           {application.offer?.title}
@@ -122,24 +125,24 @@ export function RecruiterDashboardPage() {
 
           <section className="card">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Your latest offers</h2>
+              <h2 className="text-base font-semibold text-slate-900">{t('recruiterDashboard.latestOffers')}</h2>
               <Link
                 to="/recruiter/offers"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
               >
-                Manage offers
+                {t('recruiterDashboard.manageOffers')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             {recentOffers.length === 0 ? (
               <div className="px-5 py-10 text-center">
-                <p className="text-sm text-slate-500">You haven&apos;t created an offer yet.</p>
+                <p className="text-sm text-slate-500">{t('recruiterDashboard.noOffers')}</p>
                 <Link
                   to="/recruiter/offers/new"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
                 >
                   <Plus className="h-4 w-4" />
-                  Create your first offer
+                  {t('recruiterDashboard.createFirst')}
                 </Link>
               </div>
             ) : (
@@ -154,10 +157,13 @@ export function RecruiterDashboardPage() {
                         {offer.title}
                       </Link>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {offer.city?.name || 'Morocco'} · {offer.type_label}
+                        {offer.city?.name || t('common.morocco')} ·{' '}
+                        {enumLabel(t, 'offerType', offer.type, offer.type_label)}
                       </p>
                     </div>
-                    <Badge tone={statusTone[offer.status]}>{offer.status_label}</Badge>
+                    <Badge tone={statusTone[offer.status]}>
+                      {statusLabel(t, offer.status, offer.status_label)}
+                    </Badge>
                   </li>
                 ))}
               </ul>
@@ -169,11 +175,11 @@ export function RecruiterDashboardPage() {
           <section className="card p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
               <Building2 className="h-4 w-4 text-brand-600" />
-              Your organizations
+              {t('recruiterDashboard.yourOrganizations')}
             </h2>
             {organizations.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">
-                No organization linked to this account yet. Contact support to set one up.
+                {t('recruiterDashboard.noOrganizations')}
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
@@ -188,7 +194,7 @@ export function RecruiterDashboardPage() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-800">{organization.name}</p>
                       <p className="text-xs text-slate-500">
-                        {organization.offers_count ?? 0} offers
+                        {t('recruiterDashboard.offersCount', { count: organization.offers_count ?? 0 })}
                       </p>
                     </div>
                   </li>
@@ -198,12 +204,12 @@ export function RecruiterDashboardPage() {
           </section>
 
           <section className="card p-5">
-            <h2 className="text-base font-semibold text-slate-900">Hiring checklist</h2>
+            <h2 className="text-base font-semibold text-slate-900">{t('recruiterDashboard.checklist')}</h2>
             <ul className="mt-4 space-y-3 text-sm">
-              <ChecklistItem icon={Plus} text="Post a clear offer with salary range" />
-              <ChecklistItem icon={Send} text="Review new applications within 48h" />
-              <ChecklistItem icon={Users} text="Shortlist and message your top candidates" />
-              <ChecklistItem icon={Briefcase} text="Close the offer once the role is filled" />
+              <ChecklistItem icon={Plus} text={t('recruiterDashboard.check1')} />
+              <ChecklistItem icon={Send} text={t('recruiterDashboard.check2')} />
+              <ChecklistItem icon={Users} text={t('recruiterDashboard.check3')} />
+              <ChecklistItem icon={Briefcase} text={t('recruiterDashboard.check4')} />
             </ul>
           </section>
         </aside>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { OfferCard } from '../components/offers/OfferCard'
 import { OfferFilters } from '../components/offers/OfferFilters'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -11,6 +12,7 @@ import { useFilterStore } from '../stores/filterStore'
 import { countActiveFilters } from '../lib/filters'
 
 export function OffersPage({ presetType = '' }) {
+  const { t } = useTranslation()
   const [showFilters, setShowFilters] = useState(false)
   const [searchParams] = useSearchParams()
   const { data: catalog } = useCatalog()
@@ -52,15 +54,13 @@ export function OffersPage({ presetType = '' }) {
       <div className="border-b border-slate-200 bg-white">
         <div className="container-page py-10">
           <p className="text-xs font-bold uppercase tracking-wider text-brand-600">
-            {isTraining ? 'Training programs' : 'Job board'}
+            {isTraining ? t('offers.trainingEyebrow') : t('offers.jobEyebrow')}
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-            {isTraining ? 'Build the skills that get you hired' : 'Find your next opportunity'}
+            {isTraining ? t('offers.trainingTitle') : t('offers.jobTitle')}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-500">
-            {isTraining
-              ? 'Explore practical training programs, bootcamps and certifications across Morocco.'
-              : 'Filter by city, sector, contract and skills to find the role that fits you best.'}
+            {isTraining ? t('offers.trainingDesc') : t('offers.jobDesc')}
           </p>
         </div>
       </div>
@@ -88,7 +88,7 @@ export function OffersPage({ presetType = '' }) {
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 lg:hidden"
                 >
                   <SlidersHorizontal className="h-4 w-4" />
-                  Filters
+                  {t('offers.filters')}
                   {activeCount > 0 ? (
                     <span className="rounded-full bg-brand-100 px-1.5 text-xs font-bold text-brand-700">
                       {activeCount}
@@ -97,19 +97,16 @@ export function OffersPage({ presetType = '' }) {
                 </button>
                 <p className="text-sm text-slate-500">
                   {offersQuery.isLoading ? (
-                    'Searching…'
+                    t('offers.searching')
                   ) : (
-                    <>
-                      <span className="font-semibold text-slate-800">{meta?.total ?? 0}</span>{' '}
-                      {meta?.total === 1 ? 'opportunity' : 'opportunities'} found
-                    </>
+                    t('offers.found', { count: meta?.total ?? 0 })
                   )}
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
                 <label htmlFor="offer-sort" className="text-sm text-slate-500">
-                  Sort by
+                  {t('offers.sortBy')}
                 </label>
                 <select
                   id="offer-sort"
@@ -117,11 +114,11 @@ export function OffersPage({ presetType = '' }) {
                   onChange={(event) => setFilters({ sort: event.target.value })}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm outline-none focus:border-brand-500"
                 >
-                  <option value="latest">Newest</option>
-                  <option value="oldest">Oldest</option>
-                  <option value="title">Title A–Z</option>
-                  <option value="salary_desc">Salary: high to low</option>
-                  <option value="salary_asc">Salary: low to high</option>
+                  <option value="latest">{t('offers.sortLatest')}</option>
+                  <option value="oldest">{t('offers.sortOldest')}</option>
+                  <option value="title">{t('offers.sortTitle')}</option>
+                  <option value="salary_desc">{t('offers.sortSalaryDesc')}</option>
+                  <option value="salary_asc">{t('offers.sortSalaryAsc')}</option>
                 </select>
               </div>
             </div>
@@ -140,20 +137,20 @@ export function OffersPage({ presetType = '' }) {
               </div>
             ) : offersQuery.isError ? (
               <EmptyState
-                title="We couldn't load the offers"
-                description="The server may be waking up. Please refresh the page in a moment."
+                title={t('offers.loadErrorTitle')}
+                description={t('offers.loadErrorDesc')}
               />
             ) : offers.length === 0 ? (
               <EmptyState
-                title="No offers match your filters"
-                description="Try broadening your search, removing a filter or exploring another sector."
+                title={t('offers.emptyTitle')}
+                description={t('offers.emptyDesc')}
                 action={
                   <button
                     type="button"
                     onClick={resetFilters}
                     className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
                   >
-                    Clear all filters
+                    {t('offers.clearFilters')}
                   </button>
                 }
               />

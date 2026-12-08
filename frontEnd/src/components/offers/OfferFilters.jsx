@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Filter, RotateCcw, Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { countActiveFilters } from '../../lib/filters'
 import { cn } from '../../lib/format'
+import { localizeOptions } from '../../lib/enums'
 
 export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetFilters }) {
+  const { t } = useTranslation()
   const [search, setSearch] = useState(filters.q || '')
   const [syncedQuery, setSyncedQuery] = useState(filters.q || '')
 
@@ -26,7 +29,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Filter className="h-4 w-4 text-brand-600" />
-          Filters
+          {t('offerFilters.filters')}
           {activeCount > 0 ? (
             <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand-700">
               {activeCount}
@@ -40,7 +43,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
             className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-rose-600"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset
+            {t('offerFilters.reset')}
           </button>
         ) : null}
       </div>
@@ -48,7 +51,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
       <div className="mt-5 space-y-5">
         <div>
           <label htmlFor="filter-search" className="field-label">
-            Keyword
+            {t('offerFilters.keyword')}
           </label>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -57,22 +60,22 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Title, company…"
+              placeholder={t('offerFilters.keywordPlaceholder')}
               className="field-input pl-9"
             />
           </div>
         </div>
 
         <div>
-          <span className="field-label">Offer type</span>
+          <span className="field-label">{t('offerFilters.offerType')}</span>
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
             {[
-              { value: '', label: 'All' },
-              { value: 'JOB', label: 'Jobs' },
-              { value: 'TRAINING', label: 'Training' },
+              { value: '', labelKey: 'offerFilters.all' },
+              { value: 'JOB', labelKey: 'offerFilters.jobs' },
+              { value: 'TRAINING', labelKey: 'offerFilters.training' },
             ].map((option) => (
               <button
-                key={option.label}
+                key={option.labelKey}
                 type="button"
                 onClick={() => setFilters({ type: option.value })}
                 className={cn(
@@ -82,7 +85,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
                     : 'text-slate-500 hover:text-slate-700',
                 )}
               >
-                {option.label}
+                {t(option.labelKey)}
               </button>
             ))}
           </div>
@@ -90,52 +93,53 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
 
         <SelectField
           id="filter-city"
-          label="City"
+          label={t('offerFilters.city')}
           value={filters.city_id}
           onChange={(value) => setFilters({ city_id: value })}
           options={catalog?.cities?.map((city) => ({ value: city.id, label: city.name }))}
-          placeholder="All cities"
+          placeholder={t('offerFilters.allCities')}
         />
 
         <SelectField
           id="filter-sector"
-          label="Sector"
+          label={t('offerFilters.sector')}
           value={filters.sector_id}
           onChange={(value) => setFilters({ sector_id: value })}
           options={catalog?.sectors?.map((sector) => ({ value: sector.id, label: sector.name }))}
-          placeholder="All sectors"
+          placeholder={t('offerFilters.allSectors')}
         />
 
         <SelectField
           id="filter-contract"
-          label="Contract"
+          label={t('offerFilters.contract')}
           value={filters.contract_type}
           onChange={(value) => setFilters({ contract_type: value })}
-          options={catalog?.contract_types?.map((option) => ({ value: option.value, label: option.label }))}
-          placeholder="Any contract"
+          options={localizeOptions(t, 'contractType', catalog?.contract_types)}
+          placeholder={t('offerFilters.anyContract')}
         />
 
         <SelectField
           id="filter-work-mode"
-          label="Work mode"
+          label={t('offerFilters.workMode')}
           value={filters.work_mode}
           onChange={(value) => setFilters({ work_mode: value })}
-          options={catalog?.work_modes?.map((option) => ({ value: option.value, label: option.label }))}
-          placeholder="Anywhere"
+          options={localizeOptions(t, 'workMode', catalog?.work_modes)}
+          placeholder={t('offerFilters.anywhere')}
         />
 
         <SelectField
           id="filter-experience"
-          label="Experience"
+          label={t('offerFilters.experience')}
           value={filters.experience}
           onChange={(value) => setFilters({ experience: value })}
-          options={catalog?.experience_levels?.map((option) => ({ value: option.value, label: option.label }))}
-          placeholder="Any level"
+          options={localizeOptions(t, 'experienceLevel', catalog?.experience_levels)}
+          placeholder={t('offerFilters.anyLevel')}
         />
 
         <div>
           <label htmlFor="filter-salary" className="field-label">
-            Minimum salary <span className="font-normal text-slate-400">(MAD / month)</span>
+            {t('offerFilters.minimumSalary')}{' '}
+            <span className="font-normal text-slate-400">{t('offerFilters.salaryUnit')}</span>
           </label>
           <input
             id="filter-salary"
@@ -144,14 +148,14 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
             step="500"
             value={filters.min_salary}
             onChange={(event) => setFilters({ min_salary: event.target.value })}
-            placeholder="e.g. 8000"
+            placeholder={t('offerFilters.salaryPlaceholder')}
             className="field-input"
           />
         </div>
 
         {catalog?.skills?.length ? (
           <div>
-            <span className="field-label">Skills</span>
+            <span className="field-label">{t('offerFilters.skills')}</span>
             <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto pr-1">
               {catalog.skills.map((skill) => {
                 const active = filters.skills.includes(skill.id)

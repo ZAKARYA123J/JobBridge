@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BadgeCheck, Building2, ExternalLink, MapPin, Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Spinner } from '../components/ui/Spinner'
 import { useOrganizations } from '../hooks/useOrganizations'
 import { truncate } from '../lib/format'
 
 export function CompaniesPage() {
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const organizationsQuery = useOrganizations(search)
   const organizations = organizationsQuery.data || []
@@ -15,13 +17,12 @@ export function CompaniesPage() {
     <div>
       <div className="border-b border-slate-200 bg-white">
         <div className="container-page py-10">
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Companies</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t('companies.eyebrow')}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-            Discover companies hiring in Morocco
+            {t('companies.title')}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-500">
-            Explore the organizations behind the opportunities. Follow their offers and find the
-            team you want to build with.
+            {t('companies.description')}
           </p>
 
           <div className="relative mt-6 max-w-md">
@@ -30,7 +31,7 @@ export function CompaniesPage() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search companies…"
+              placeholder={t('companies.searchPlaceholder')}
               className="field-input pl-9"
             />
           </div>
@@ -43,8 +44,8 @@ export function CompaniesPage() {
         ) : organizations.length === 0 ? (
           <EmptyState
             icon={Building2}
-            title="No companies found"
-            description="Try a different search term."
+            title={t('companies.emptyTitle')}
+            description={t('companies.emptyDesc')}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -61,12 +62,12 @@ export function CompaniesPage() {
                     <h2 className="flex items-center gap-1.5 truncate text-base font-semibold text-slate-900">
                       {organization.name}
                       {organization.verified ? (
-                        <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-500" aria-label="Verified" />
+                        <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-500" aria-label={t('companies.verified')} />
                       ) : null}
                     </h2>
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                       <MapPin className="h-3 w-3" />
-                      {organization.address || 'Morocco'}
+                      {organization.address || t('common.morocco')}
                     </p>
                   </div>
                 </div>
@@ -74,7 +75,7 @@ export function CompaniesPage() {
                 <p className="mt-4 flex-1 text-sm leading-6 text-slate-500">
                   {organization.description
                     ? truncate(organization.description, 150)
-                    : 'This company has not added a description yet.'}
+                    : t('companies.noDescription')}
                 </p>
 
                 <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
@@ -82,8 +83,7 @@ export function CompaniesPage() {
                     to={`/jobs?organization_id=${organization.id}`}
                     className="inline-flex items-center rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
                   >
-                    {organization.offers_count ?? 0} open offer
-                    {(organization.offers_count ?? 0) === 1 ? '' : 's'}
+                    {t('companies.openOffers', { count: organization.offers_count ?? 0 })}
                   </Link>
                   {organization.website ? (
                     <a
@@ -92,7 +92,7 @@ export function CompaniesPage() {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-brand-600"
                     >
-                      Website
+                      {t('companies.website')}
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   ) : null}

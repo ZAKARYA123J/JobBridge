@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   Bell,
   Bookmark,
@@ -24,6 +25,7 @@ import { useUnreadNotificationCount } from '../../hooks/useNotifications'
 import { cn, initials } from '../../lib/format'
 
 export function Sidebar() {
+  const { t } = useTranslation()
   const { pathname } = useLocation()
   const mobileOpen = useUiStore((state) => state.mobileSidebarOpen)
   const closeMobileSidebar = useUiStore((state) => state.closeMobileSidebar)
@@ -48,7 +50,7 @@ export function Sidebar() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
-            aria-label="Close navigation"
+            aria-label={t('nav.closeNavigation')}
             onClick={closeMobileSidebar}
             className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
           />
@@ -59,7 +61,7 @@ export function Sidebar() {
                 type="button"
                 onClick={closeMobileSidebar}
                 className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
-                aria-label="Close navigation"
+                aria-label={t('nav.closeNavigation')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -73,6 +75,7 @@ export function Sidebar() {
 }
 
 function DesktopSidebar() {
+  const { t } = useTranslation()
   const collapsed = useUiStore((state) => state.sidebarCollapsed)
   const toggleCollapsed = useUiStore((state) => state.toggleSidebarCollapsed)
 
@@ -92,14 +95,14 @@ function DesktopSidebar() {
             'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700',
             collapsed && 'justify-center px-0',
           )}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? t('sidebar.expandSidebar') : t('sidebar.collapseSidebar')}
         >
           {collapsed ? (
             <PanelLeftOpen className="h-4 w-4" />
           ) : (
             <>
               <PanelLeftClose className="h-4 w-4" />
-              Collapse
+              {t('sidebar.collapse')}
             </>
           )}
         </button>
@@ -109,6 +112,7 @@ function DesktopSidebar() {
 }
 
 function SidebarContent({ collapsed = false, onNavigate }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
@@ -131,40 +135,40 @@ function SidebarContent({ collapsed = false, onNavigate }) {
 
   if (user && isCandidate) {
     sections.push({
-      title: 'My space',
+      title: t('sidebar.mySpace'),
       items: [
-        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/applications', label: 'My applications', icon: Briefcase },
-        { to: '/saved', label: 'Saved offers', icon: Bookmark },
+        { to: '/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
+        { to: '/applications', label: t('sidebar.myApplications'), icon: Briefcase },
+        { to: '/saved', label: t('sidebar.savedOffers'), icon: Bookmark },
       ],
     })
   }
 
   if (user && isRecruiter) {
     sections.push({
-      title: 'Recruiter space',
+      title: t('sidebar.recruiterSpace'),
       items: [
-        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/recruiter/offers', label: 'My offers', icon: Briefcase },
-        { to: '/recruiter/offers/new', label: 'Post an offer', icon: PlusCircle },
-        { to: '/recruiter/applications', label: 'Applications', icon: UserRound },
+        { to: '/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
+        { to: '/recruiter/offers', label: t('sidebar.myOffers'), icon: Briefcase },
+        { to: '/recruiter/offers/new', label: t('sidebar.postOffer'), icon: PlusCircle },
+        { to: '/recruiter/applications', label: t('sidebar.applications'), icon: UserRound },
       ],
     })
   }
 
   if (user) {
     sections.push({
-      title: 'Inbox',
+      title: t('sidebar.inbox'),
       items: [
         {
           to: '/messages',
-          label: 'Messages',
+          label: t('nav.messages'),
           icon: MessageCircle,
           badge: chatUnread,
         },
         {
           to: '/notifications',
-          label: 'Notifications',
+          label: t('nav.notifications'),
           icon: Bell,
           badge: notificationCount,
           onClick: () => {
@@ -176,16 +180,16 @@ function SidebarContent({ collapsed = false, onNavigate }) {
     })
 
     sections.push({
-      title: 'Account',
-      items: [{ to: '/profile', label: 'Profile & settings', icon: UserRound }],
+      title: t('sidebar.account'),
+      items: [{ to: '/profile', label: t('nav.profileSettings'), icon: UserRound }],
     })
   }
 sections.push({
-  title: 'Discover',
+  title: t('sidebar.discover'),
   items: [
-    { to: '/jobs', label: 'Jobs', icon: Briefcase },
-    { to: '/trainings', label: 'Trainings', icon: GraduationCap },
-    { to: '/companies', label: 'Companies', icon: Building2 },
+    { to: '/jobs', label: t('nav.jobs'), icon: Briefcase },
+    { to: '/trainings', label: t('nav.trainings'), icon: GraduationCap },
+    { to: '/companies', label: t('nav.companies'), icon: Building2 },
   ],
 })
   async function handleLogout() {

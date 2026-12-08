@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import {
   useChatContacts,
   useConversationMessages,
@@ -21,8 +22,10 @@ import {
 } from '../hooks/useChat'
 import { useAuthStore } from '../stores/authStore'
 import { cn, initials, timeAgo } from '../lib/format'
+import { roleLabel } from '../lib/enums'
 
 export function MessagesPage() {
+  const { t, i18n } = useTranslation()
   const { conversationId } = useParams()
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
@@ -82,7 +85,7 @@ export function MessagesPage() {
       await sendMessage.mutateAsync({ conversationId: activeId, body: text })
       setBody('')
     } catch {
-      toast.error('Could not send your message.')
+      toast.error(t('messages.sendError'))
     }
   }
 
@@ -93,7 +96,7 @@ export function MessagesPage() {
       setContactSearch('')
       navigate(`/messages/${conversation.id}`)
     } catch {
-      toast.error('Could not start this conversation.')
+      toast.error(t('messages.startError'))
     }
   }
 
@@ -101,12 +104,12 @@ export function MessagesPage() {
     <div className="container-page max-w-6xl py-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Inbox</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t('messages.eyebrow')}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Messages
+            {t('messages.title')}
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            Chat with candidates and recruiters from your applications and offers.
+            {t('messages.description')}
           </p>
         </div>
         <button
@@ -115,7 +118,7 @@ export function MessagesPage() {
           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
         >
           <Plus className="h-4 w-4" />
-          New message
+          {t('messages.newMessage')}
         </button>
       </div>
 
@@ -133,26 +136,24 @@ export function MessagesPage() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search conversations…"
+                placeholder={t('messages.searchPlaceholder')}
                 className="field-input pl-9"
-                aria-label="Search conversations"
+                aria-label={t('messages.searchAria')}
               />
             </div>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
             {conversationsQuery.isLoading ? (
-              <p className="px-4 py-10 text-center text-sm text-slate-500">Loading chats…</p>
+              <p className="px-4 py-10 text-center text-sm text-slate-500">{t('messages.loadingChats')}</p>
             ) : filteredConversations.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
                 <MessageCircle className="h-8 w-8 text-slate-300" />
                 <p className="text-sm font-medium text-slate-700">
-                  {search ? 'No matching conversations' : 'No conversations yet'}
+                  {search ? t('messages.noMatching') : t('messages.noConversations')}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {search
-                    ? 'Try a different name or keyword.'
-                    : 'Start chatting with candidates or recruiters from your offers and applications.'}
+                  {search ? t('messages.noMatchingDesc') : t('messages.noConversationsDesc')}
                 </p>
                 {!search ? (
                   <button
@@ -161,7 +162,7 @@ export function MessagesPage() {
                     className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-700"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Start a conversation
+                    {t('messages.startConversation')}
                   </button>
                 ) : null}
               </div>
@@ -190,7 +191,7 @@ export function MessagesPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-semibold text-slate-800">
-                          {conversation.participant?.name || 'Conversation'}
+                          {conversation.participant?.name || t('messages.conversation')}
                         </span>
                         <span className="shrink-0 text-[10px] text-slate-400">
                           {timeAgo(conversation.last_message_at || conversation.created_at)}
@@ -205,7 +206,7 @@ export function MessagesPage() {
                               : 'text-slate-500',
                           )}
                         >
-                          {conversation.latest_message?.body || 'No messages yet'}
+                          {conversation.latest_message?.body || t('messages.noMessagesYet')}
                         </span>
                         {conversation.unread_count > 0 ? (
                           <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
@@ -232,7 +233,7 @@ export function MessagesPage() {
                     navigate('/messages')
                   }}
                   className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 lg:hidden"
-                  aria-label="Back to conversations"
+                  aria-label={t('messages.backToConversations')}
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
@@ -241,10 +242,10 @@ export function MessagesPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900">
-                    {activeConversation?.participant?.name || 'Conversation'}
+                    {activeConversation?.participant?.name || t('messages.conversation')}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {activeConversation?.participant?.role_label || 'Message'}
+                    {roleLabel(t, activeConversation?.participant) || t('messages.message')}
                   </p>
                 </div>
                 {activeConversation?.offer ? (
@@ -260,13 +261,13 @@ export function MessagesPage() {
 
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-50 px-4 py-4">
                 {messagesQuery.isLoading ? (
-                  <p className="py-8 text-center text-sm text-slate-500">Loading messages…</p>
+                  <p className="py-8 text-center text-sm text-slate-500">{t('messages.loadingMessages')}</p>
                 ) : messages.length === 0 ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <MessageCircle className="h-8 w-8 text-slate-300" />
-                    <p className="text-sm font-medium text-slate-700">Say hello 👋</p>
+                    <p className="text-sm font-medium text-slate-700">{t('messages.sayHello')}</p>
                     <p className="text-xs text-slate-500">
-                      This is the start of your conversation.
+                      {t('messages.conversationStart')}
                     </p>
                   </div>
                 ) : (
@@ -292,7 +293,7 @@ export function MessagesPage() {
                               mine ? 'text-brand-100' : 'text-slate-400',
                             )}
                           >
-                            {new Date(message.created_at).toLocaleTimeString([], {
+                            {new Date(message.created_at).toLocaleTimeString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
@@ -312,16 +313,16 @@ export function MessagesPage() {
                 <input
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
-                  placeholder="Write a message…"
+                  placeholder={t('messages.messagePlaceholder')}
                   maxLength={2000}
                   className="field-input"
-                  aria-label="Message"
+                  aria-label={t('messages.messageAria')}
                 />
                 <button
                   type="submit"
                   disabled={!body.trim() || sendMessage.isPending}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="Send message"
+                  aria-label={t('messages.sendMessage')}
                 >
                   <Send className="h-4 w-4" />
                 </button>
@@ -333,9 +334,9 @@ export function MessagesPage() {
                 <MessageCircle className="h-7 w-7" />
               </span>
               <div>
-                <p className="text-base font-semibold text-slate-800">Select a conversation</p>
+                <p className="text-base font-semibold text-slate-800">{t('messages.selectConversation')}</p>
                 <p className="mt-1 max-w-sm text-sm text-slate-500">
-                  Pick a conversation from the list or start a new one to send a message.
+                  {t('messages.selectConversationDesc')}
                 </p>
               </div>
               <button
@@ -344,7 +345,7 @@ export function MessagesPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
               >
                 <Plus className="h-4 w-4" />
-                New message
+                {t('messages.newMessage')}
               </button>
             </div>
           )}
@@ -356,25 +357,25 @@ export function MessagesPage() {
           <button
             type="button"
             className="absolute inset-0 cursor-default"
-            aria-label="Close contacts"
+            aria-label={t('messages.closeContacts')}
             onClick={() => setContactsOpen(false)}
           />
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Start a new conversation"
+            aria-label={t('messages.newConversationAria')}
             className="relative z-10 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">New message</h2>
-                <p className="mt-0.5 text-sm text-slate-500">Choose someone to message.</p>
+                <h2 className="text-lg font-semibold text-slate-900">{t('messages.newMessage')}</h2>
+                <p className="mt-0.5 text-sm text-slate-500">{t('messages.chooseSomeone')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setContactsOpen(false)}
                 className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-                aria-label="Close"
+                aria-label={t('messages.close')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -387,22 +388,22 @@ export function MessagesPage() {
                   type="search"
                   value={contactSearch}
                   onChange={(event) => setContactSearch(event.target.value)}
-                  placeholder="Search contacts…"
+                  placeholder={t('messages.searchContacts')}
                   className="field-input pl-9"
-                  aria-label="Search contacts"
+                  aria-label={t('messages.searchContactsAria')}
                 />
               </div>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
               {contactsQuery.isLoading ? (
-                <p className="px-4 py-10 text-center text-sm text-slate-500">Loading contacts…</p>
+                <p className="px-4 py-10 text-center text-sm text-slate-500">{t('messages.loadingContacts')}</p>
               ) : filteredContacts.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
                   <UserRound className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm font-medium text-slate-700">No contacts yet</p>
+                  <p className="text-sm font-medium text-slate-700">{t('messages.noContacts')}</p>
                   <p className="text-xs text-slate-500">
-                    Contacts appear once you have applied to an offer or received an application.
+                    {t('messages.noContactsDesc')}
                   </p>
                 </div>
               ) : (
@@ -422,7 +423,7 @@ export function MessagesPage() {
                         {contact.name}
                       </span>
                       <span className="block truncate text-xs text-slate-500">
-                        {contact.role_label || contact.email}
+                        {roleLabel(t, contact) || contact.email}
                       </span>
                     </span>
                   </button>
