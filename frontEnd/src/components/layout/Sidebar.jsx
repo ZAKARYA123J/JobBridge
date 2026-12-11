@@ -150,40 +150,40 @@ function SidebarContent({ collapsed = false, onNavigate }) {
       items: [
         { to: '/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
         { to: '/recruiter/offers', label: t('sidebar.myOffers'), icon: Briefcase },
-        { to: '/recruiter/offers/new', label: t('sidebar.postOffer'), icon: PlusCircle },
+        // { to: '/recruiter/offers/new', label: t('sidebar.postOffer'), icon: PlusCircle },
         { to: '/recruiter/applications', label: t('sidebar.applications'), icon: UserRound },
       ],
     })
   }
 
-  if (user) {
-    sections.push({
-      title: t('sidebar.inbox'),
-      items: [
-        {
-          to: '/messages',
-          label: t('nav.messages'),
-          icon: MessageCircle,
-          badge: chatUnread,
-        },
-        {
-          to: '/notifications',
-          label: t('nav.notifications'),
-          icon: Bell,
-          badge: notificationCount,
-          onClick: () => {
-            setNotificationsOpen(false)
-            onNavigate?.()
-          },
-        },
-      ],
-    })
+  // if (user) {
+  //   sections.push({
+  //     title: t('sidebar.inbox'),
+  //     items: [
+  //       {
+  //         to: '/messages',
+  //         label: t('nav.messages'),
+  //         icon: MessageCircle,
+  //         badge: chatUnread,
+  //       },
+  //       {
+  //         to: '/notifications',
+  //         label: t('nav.notifications'),
+  //         icon: Bell,
+  //         badge: notificationCount,
+  //         onClick: () => {
+  //           setNotificationsOpen(false)
+  //           onNavigate?.()
+  //         },
+  //       },
+  //     ],
+  //   })
 
-    sections.push({
-      title: t('sidebar.account'),
-      items: [{ to: '/profile', label: t('nav.profileSettings'), icon: UserRound }],
-    })
-  }
+  //   sections.push({
+  //     title: t('sidebar.account'),
+  //     items: [{ to: '/profile', label: t('nav.profileSettings'), icon: UserRound }],
+  //   })
+  // }
 sections.push({
   title: t('sidebar.discover'),
   items: [

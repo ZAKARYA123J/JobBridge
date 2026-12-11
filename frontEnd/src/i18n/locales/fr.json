@@ -35,7 +35,7 @@
   "enums": {
     "offerType": {
       "JOB": "Emploi",
-      "TRAINING": "Formation"
+      "TRAINING": "Stage"
     },
     "contractType": {
       "CDI": "Durée indéterminée (CDI)",

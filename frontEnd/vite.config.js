@@ -9,7 +9,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: 'https://zakaria-20l8s6k800.euplectes-rockhopper.ts.net/',
         changeOrigin: true,
       },
     },

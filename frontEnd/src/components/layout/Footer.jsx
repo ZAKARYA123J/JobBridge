@@ -45,11 +45,11 @@ export function Footer() {
           <h3 className="text-sm font-semibold text-slate-900">{t('footer.stayInTouch')}</h3>
           <p className="mt-3 text-sm text-slate-500">{t('footer.feedback')}</p>
           <a
-            href="mailto:hello@jobbridge.ma"
+            href="mailto:zakaryabaouali255@gmail.com"
             className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700"
           >
             <Mail className="h-4 w-4" />
-            hello@jobbridge.ma
+            zakaryabaouali255@gmail.com
           </a>
           <div className="mt-4 flex items-center gap-2">
             <SocialLink label="LinkedIn">
