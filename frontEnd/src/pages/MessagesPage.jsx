@@ -24,12 +24,79 @@ import { useAuthStore } from '../stores/authStore'
 import { cn, initials, timeAgo } from '../lib/format'
 import { roleLabel } from '../lib/enums'
 
+/* Soft, consistent avatar tones. Classes are written out in full so Tailwind keeps them. */
+const AVATAR_TONES = [
+  'bg-brand-100 text-brand-700',
+  'bg-sky-100 text-sky-700',
+  'bg-emerald-100 text-emerald-700',
+  'bg-amber-100 text-amber-700',
+  'bg-violet-100 text-violet-700',
+  'bg-rose-100 text-rose-700',
+]
+
+function avatarTone(name = '') {
+  let hash = 0
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0
+  return AVATAR_TONES[hash % AVATAR_TONES.length]
+}
+
+function Avatar({ name, size = 'md', className }) {
+  const sizes = {
+    sm: 'h-8 w-8 text-[11px]',
+    md: 'h-10 w-10 text-xs',
+    lg: 'h-11 w-11 text-sm',
+  }
+  return (
+    <span
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-inset ring-black/5',
+        sizes[size],
+        avatarTone(name),
+        className,
+      )}
+    >
+      {initials(name)}
+    </span>
+  )
+}
+
+function sameDay(a, b) {
+  return new Date(a).toDateString() === new Date(b).toDateString()
+}
+
+function dayLabel(value, locale) {
+  const date = new Date(value)
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+  if (date.toDateString() === today.toDateString()) return locale === 'fr-FR' ? "Aujourd'hui" : 'Today'
+  if (date.toDateString() === yesterday.toDateString()) return locale === 'fr-FR' ? 'Hier' : 'Yesterday'
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+function SearchField({ value, onChange, placeholder, label }) {
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <input
+        type="search"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        aria-label={label}
+        className="h-10 w-full rounded-xl border border-transparent bg-slate-100 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-brand-300 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100"
+      />
+    </div>
+  )
+}
+
 export function MessagesPage() {
   const { t, i18n } = useTranslation()
   const { conversationId } = useParams()
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const activeId = conversationId ? Number(conversationId) : null
+  const locale = i18n.language === 'fr' ? 'fr-FR' : 'en-GB'
 
   const [body, setBody] = useState('')
   const [search, setSearch] = useState('')
@@ -76,6 +143,15 @@ export function MessagesPage() {
     if (activeId) bottomRef.current?.scrollIntoView({ block: 'end' })
   }, [activeId, messages.length])
 
+  useEffect(() => {
+    if (!contactsOpen) return undefined
+    function onKeyDown(event) {
+      if (event.key === 'Escape') setContactsOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [contactsOpen])
+
   async function handleSend(event) {
     event.preventDefault()
     const text = body.trim()
@@ -102,64 +178,69 @@ export function MessagesPage() {
 
   return (
     <div className="container-page max-w-6xl py-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t('messages.eyebrow')}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {t('messages.title')}
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-500">
-            {t('messages.description')}
-          </p>
+      {/* Page header */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{t('messages.title')}</h1>
+          <p className="mt-1 hidden max-w-xl text-sm text-slate-500 sm:block">{t('messages.description')}</p>
         </div>
         <button
           type="button"
           onClick={() => setContactsOpen(true)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-200"
         >
           <Plus className="h-4 w-4" />
           {t('messages.newMessage')}
         </button>
       </div>
 
-      <div className="mt-6 grid h-[calc(100vh-11rem)] min-h-[34rem] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[340px_1fr]">
+      {/* Messenger shell */}
+      <div className="mt-5 grid h-[calc(100vh-11rem)] min-h-[34rem] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)] lg:grid-cols-[360px_1fr]">
+        {/* Conversation list */}
         <aside
           className={cn(
             'flex min-h-0 flex-col border-slate-200 bg-white',
             activeId ? 'hidden lg:flex lg:border-r' : 'flex',
           )}
         >
-          <div className="border-b border-slate-100 p-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t('messages.searchPlaceholder')}
-                className="field-input pl-9"
-                aria-label={t('messages.searchAria')}
-              />
-            </div>
+          <div className="p-3">
+            <SearchField
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('messages.searchPlaceholder')}
+              label={t('messages.searchAria')}
+            />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-100">
             {conversationsQuery.isLoading ? (
-              <p className="px-4 py-10 text-center text-sm text-slate-500">{t('messages.loadingChats')}</p>
+              <div className="space-y-1 p-3" aria-label={t('messages.loadingChats')}>
+                {[0, 1, 2, 3, 4].map((item) => (
+                  <div key={item} className="flex animate-pulse items-center gap-3 rounded-lg px-2 py-3">
+                    <span className="h-10 w-10 rounded-full bg-slate-100" />
+                    <span className="flex-1 space-y-2">
+                      <span className="block h-3 w-1/2 rounded bg-slate-100" />
+                      <span className="block h-3 w-4/5 rounded bg-slate-100" />
+                    </span>
+                  </div>
+                ))}
+              </div>
             ) : filteredConversations.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                <MessageCircle className="h-8 w-8 text-slate-300" />
-                <p className="text-sm font-medium text-slate-700">
+              <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                  <MessageCircle className="h-6 w-6" />
+                </span>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
                   {search ? t('messages.noMatching') : t('messages.noConversations')}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="max-w-[16rem] text-xs leading-5 text-slate-500">
                   {search ? t('messages.noMatchingDesc') : t('messages.noConversationsDesc')}
                 </p>
                 {!search ? (
                   <button
                     type="button"
                     onClick={() => setContactsOpen(true)}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-700"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-700"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {t('messages.startConversation')}
@@ -167,79 +248,96 @@ export function MessagesPage() {
                 ) : null}
               </div>
             ) : (
-              filteredConversations.map((conversation) => {
-                const isActive = conversation.id === activeId
-                return (
-                  <button
-                    key={conversation.id}
-                    type="button"
-                    onClick={() => {
-                      setBody('')
-                      navigate(`/messages/${conversation.id}`)
-                    }}
-                    className={cn(
-                      'flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition last:border-0',
-                      isActive ? 'bg-brand-50/70' : 'hover:bg-slate-50',
-                    )}
-                  >
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">
-                      {initials(conversation.participant?.name)}
-                      {conversation.unread_count > 0 ? (
-                        <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-brand-600" />
-                      ) : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-semibold text-slate-800">
-                          {conversation.participant?.name || t('messages.conversation')}
-                        </span>
-                        <span className="shrink-0 text-[10px] text-slate-400">
-                          {timeAgo(conversation.last_message_at || conversation.created_at)}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 flex items-center justify-between gap-2">
-                        <span
-                          className={cn(
-                            'truncate text-xs',
-                            conversation.unread_count > 0
-                              ? 'font-semibold text-slate-700'
-                              : 'text-slate-500',
-                          )}
-                        >
-                          {conversation.latest_message?.body || t('messages.noMessagesYet')}
-                        </span>
-                        {conversation.unread_count > 0 ? (
-                          <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
-                            {conversation.unread_count}
-                          </span>
+              <ul>
+                {filteredConversations.map((conversation) => {
+                  const isActive = conversation.id === activeId
+                  const unread = conversation.unread_count > 0
+                  const name = conversation.participant?.name
+                  return (
+                    <li key={conversation.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBody('')
+                          navigate(`/messages/${conversation.id}`)
+                        }}
+                        aria-current={isActive ? 'true' : undefined}
+                        className={cn(
+                          'relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition focus:outline-none focus-visible:bg-slate-50',
+                          isActive ? 'bg-brand-50' : 'hover:bg-slate-50',
+                        )}
+                      >
+                        {isActive ? (
+                          <span className="absolute inset-y-0 left-0 w-[3px] bg-brand-600" aria-hidden="true" />
                         ) : null}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })
+                        <Avatar name={name} size="lg" />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span
+                              className={cn(
+                                'truncate text-sm text-slate-900',
+                                unread ? 'font-semibold' : 'font-medium',
+                              )}
+                            >
+                              {name || t('messages.conversation')}
+                            </span>
+                            <span
+                              className={cn(
+                                'shrink-0 text-[11px] tabular-nums',
+                                unread ? 'font-semibold text-brand-700' : 'text-slate-400',
+                              )}
+                            >
+                              {timeAgo(conversation.last_message_at || conversation.created_at)}
+                            </span>
+                          </span>
+                          {conversation.offer?.title ? (
+                            <span className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
+                              <Briefcase className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{conversation.offer.title}</span>
+                            </span>
+                          ) : null}
+                          <span className="mt-1 flex items-center justify-between gap-2">
+                            <span
+                              className={cn(
+                                'truncate text-[13px]',
+                                unread ? 'font-medium text-slate-800' : 'text-slate-500',
+                              )}
+                            >
+                              {conversation.latest_message?.body || t('messages.noMessagesYet')}
+                            </span>
+                            {unread ? (
+                              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">
+                                {conversation.unread_count}
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
           </div>
         </aside>
 
-        <section className={cn('min-h-0 min-w-0 flex-col', activeId ? 'flex' : 'hidden lg:flex')}>
+        {/* Conversation thread */}
+        <section className={cn('min-h-0 min-w-0 flex-col bg-slate-50/60', activeId ? 'flex' : 'hidden lg:flex')}>
           {activeId ? (
             <>
-              <header className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+              <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
                 <button
                   type="button"
                   onClick={() => {
                     setBody('')
                     navigate('/messages')
                   }}
-                  className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 lg:hidden"
+                  className="-ml-1 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden"
                   aria-label={t('messages.backToConversations')}
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-5 w-5" />
                 </button>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-                  {initials(activeConversation?.participant?.name)}
-                </span>
+                <Avatar name={activeConversation?.participant?.name} size="lg" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900">
                     {activeConversation?.participant?.name || t('messages.conversation')}
@@ -251,98 +349,136 @@ export function MessagesPage() {
                 {activeConversation?.offer ? (
                   <Link
                     to={`/offers/${activeConversation.offer.id}`}
-                    className="hidden items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 sm:inline-flex"
+                    className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:inline-flex"
                   >
-                    <Briefcase className="h-3.5 w-3.5" />
-                    <span className="max-w-[12rem] truncate">{activeConversation.offer.title}</span>
+                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                    <span className="max-w-[14rem] truncate">{activeConversation.offer.title}</span>
                   </Link>
                 ) : null}
               </header>
 
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-slate-50 px-4 py-4">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
                 {messagesQuery.isLoading ? (
-                  <p className="py-8 text-center text-sm text-slate-500">{t('messages.loadingMessages')}</p>
+                  <p className="py-10 text-center text-sm text-slate-500">{t('messages.loadingMessages')}</p>
                 ) : messages.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 py-10 text-center">
-                    <MessageCircle className="h-8 w-8 text-slate-300" />
-                    <p className="text-sm font-medium text-slate-700">{t('messages.sayHello')}</p>
-                    <p className="text-xs text-slate-500">
-                      {t('messages.conversationStart')}
-                    </p>
+                  <div className="flex h-full flex-col items-center justify-center gap-2 py-10 text-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
+                      <MessageCircle className="h-6 w-6" />
+                    </span>
+                    <p className="mt-1 text-sm font-semibold text-slate-800">{t('messages.sayHello')}</p>
+                    <p className="max-w-xs text-xs leading-5 text-slate-500">{t('messages.conversationStart')}</p>
                   </div>
                 ) : (
-                  messages.map((message) => {
-                    const mine = message.sender?.id === user?.id
-                    return (
-                      <div
-                        key={message.id}
-                        className={cn('flex', mine ? 'justify-end' : 'justify-start')}
-                      >
-                        <div
-                          className={cn(
-                            'max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-6 shadow-sm',
-                            mine
-                              ? 'rounded-br-md bg-brand-600 text-white'
-                              : 'rounded-bl-md bg-white text-slate-700',
-                          )}
-                        >
-                          <p className="whitespace-pre-line break-words">{message.body}</p>
-                          <p
+                  <div className="mx-auto flex max-w-3xl flex-col">
+                    {messages.map((message, index) => {
+                      const previous = messages[index - 1]
+                      const next = messages[index + 1]
+                      const mine = message.sender?.id === user?.id
+                      const newDay = !previous || !sameDay(previous.created_at, message.created_at)
+                      const startsGroup =
+                        newDay ||
+                        previous.sender?.id !== message.sender?.id ||
+                        new Date(message.created_at) - new Date(previous.created_at) > 5 * 60 * 1000
+                      const endsGroup =
+                        !next ||
+                        !sameDay(next.created_at, message.created_at) ||
+                        next.sender?.id !== message.sender?.id ||
+                        new Date(next.created_at) - new Date(message.created_at) > 5 * 60 * 1000
+
+                      return (
+                        <div key={message.id}>
+                          {newDay ? (
+                            <div className={cn('flex justify-center', index === 0 ? 'pb-4' : 'py-4')}>
+                              <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-500 shadow-sm ring-1 ring-slate-200">
+                                {dayLabel(message.created_at, locale)}
+                              </span>
+                            </div>
+                          ) : null}
+                          <div
                             className={cn(
-                              'mt-1 text-[10px]',
-                              mine ? 'text-brand-100' : 'text-slate-400',
+                              'flex items-end gap-2',
+                              mine ? 'justify-end' : 'justify-start',
+                              startsGroup && !newDay ? 'mt-3' : 'mt-0.5',
                             )}
                           >
-                            {new Date(message.created_at).toLocaleTimeString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </p>
+                            {!mine ? (
+                              endsGroup ? (
+                                <Avatar name={message.sender?.name || activeConversation?.participant?.name} size="sm" />
+                              ) : (
+                                <span className="w-8 shrink-0" aria-hidden="true" />
+                              )
+                            ) : null}
+                            <div
+                              className={cn(
+                                'max-w-[78%] px-3.5 py-2 text-sm leading-6 sm:max-w-[70%]',
+                                mine
+                                  ? 'bg-brand-600 text-white shadow-sm'
+                                  : 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200',
+                                'rounded-2xl',
+                                mine && endsGroup && 'rounded-br-md',
+                                !mine && endsGroup && 'rounded-bl-md',
+                              )}
+                            >
+                              <p className="whitespace-pre-line break-words">{message.body}</p>
+                              {endsGroup ? (
+                                <p
+                                  className={cn(
+                                    'mt-0.5 text-right text-[10px] tabular-nums',
+                                    mine ? 'text-brand-100' : 'text-slate-400',
+                                  )}
+                                >
+                                  {new Date(message.created_at).toLocaleTimeString(locale, {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    )
-                  })
+                      )
+                    })}
+                  </div>
                 )}
                 <div ref={bottomRef} />
               </div>
 
-              <form
-                onSubmit={handleSend}
-                className="flex items-center gap-2 border-t border-slate-100 p-3"
-              >
-                <input
-                  value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                  placeholder={t('messages.messagePlaceholder')}
-                  maxLength={2000}
-                  className="field-input"
-                  aria-label={t('messages.messageAria')}
-                />
-                <button
-                  type="submit"
-                  disabled={!body.trim() || sendMessage.isPending}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label={t('messages.sendMessage')}
-                >
-                  <Send className="h-4 w-4" />
-                </button>
+              <form onSubmit={handleSend} className="border-t border-slate-200 bg-white p-3 sm:px-4">
+                <div className="mx-auto flex max-w-3xl items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-4 pr-1.5 transition focus-within:border-brand-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
+                  <input
+                    value={body}
+                    onChange={(event) => setBody(event.target.value)}
+                    placeholder={t('messages.messagePlaceholder')}
+                    maxLength={2000}
+                    aria-label={t('messages.messageAria')}
+                    className="h-9 min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!body.trim() || sendMessage.isPending}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white transition hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    aria-label={t('messages.sendMessage')}
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </div>
               </form>
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                <MessageCircle className="h-7 w-7" />
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
+                <MessageCircle className="h-8 w-8" />
               </span>
               <div>
-                <p className="text-base font-semibold text-slate-800">{t('messages.selectConversation')}</p>
-                <p className="mt-1 max-w-sm text-sm text-slate-500">
+                <p className="text-base font-semibold text-slate-900">{t('messages.selectConversation')}</p>
+                <p className="mx-auto mt-1.5 max-w-sm text-sm leading-6 text-slate-500">
                   {t('messages.selectConversationDesc')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setContactsOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
               >
                 <Plus className="h-4 w-4" />
                 {t('messages.newMessage')}
@@ -352,8 +488,9 @@ export function MessagesPage() {
         </section>
       </div>
 
+      {/* New conversation dialog */}
       {contactsOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4">
           <button
             type="button"
             className="absolute inset-0 cursor-default"
@@ -364,9 +501,9 @@ export function MessagesPage() {
             role="dialog"
             aria-modal="true"
             aria-label={t('messages.newConversationAria')}
-            className="relative z-10 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl"
+            className="relative z-10 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-slate-900/5 sm:max-w-md sm:rounded-2xl"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+            <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">{t('messages.newMessage')}</h2>
                 <p className="mt-0.5 text-sm text-slate-500">{t('messages.chooseSomeone')}</p>
@@ -374,60 +511,54 @@ export function MessagesPage() {
               <button
                 type="button"
                 onClick={() => setContactsOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                className="-mr-1.5 -mt-1 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
                 aria-label={t('messages.close')}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="border-b border-slate-100 p-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={contactSearch}
-                  onChange={(event) => setContactSearch(event.target.value)}
-                  placeholder={t('messages.searchContacts')}
-                  className="field-input pl-9"
-                  aria-label={t('messages.searchContactsAria')}
-                />
-              </div>
+            <div className="px-5 pb-3">
+              <SearchField
+                value={contactSearch}
+                onChange={(event) => setContactSearch(event.target.value)}
+                placeholder={t('messages.searchContacts')}
+                label={t('messages.searchContactsAria')}
+              />
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto border-t border-slate-100">
               {contactsQuery.isLoading ? (
                 <p className="px-4 py-10 text-center text-sm text-slate-500">{t('messages.loadingContacts')}</p>
               ) : filteredContacts.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                  <UserRound className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm font-medium text-slate-700">{t('messages.noContacts')}</p>
-                  <p className="text-xs text-slate-500">
-                    {t('messages.noContactsDesc')}
-                  </p>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                    <UserRound className="h-6 w-6" />
+                  </span>
+                  <p className="mt-1 text-sm font-semibold text-slate-800">{t('messages.noContacts')}</p>
+                  <p className="text-xs leading-5 text-slate-500">{t('messages.noContactsDesc')}</p>
                 </div>
               ) : (
-                filteredContacts.map((contact) => (
-                  <button
-                    key={contact.id}
-                    type="button"
-                    onClick={() => handleStartConversation(contact)}
-                    disabled={startConversation.isPending}
-                    className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition last:border-0 hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
-                      {initials(contact.name)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-800">
-                        {contact.name}
-                      </span>
-                      <span className="block truncate text-xs text-slate-500">
-                        {roleLabel(t, contact) || contact.email}
-                      </span>
-                    </span>
-                  </button>
-                ))
+                <ul>
+                  {filteredContacts.map((contact) => (
+                    <li key={contact.id}>
+                      <button
+                        type="button"
+                        onClick={() => handleStartConversation(contact)}
+                        disabled={startConversation.isPending}
+                        className="flex w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 disabled:opacity-60"
+                      >
+                        <Avatar name={contact.name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-slate-900">{contact.name}</span>
+                          <span className="block truncate text-xs text-slate-500">
+                            {roleLabel(t, contact) || contact.email}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </div>

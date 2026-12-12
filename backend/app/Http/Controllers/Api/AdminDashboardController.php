@@ -12,6 +12,7 @@ use App\Models\User;
 use App\OfferStatus;
 use App\UserRole;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AdminDashboardController extends Controller
@@ -24,6 +25,11 @@ class AdminDashboardController extends Controller
             ->pluck('total', 'role');
 
         $offersByStatus = Offer::query()
+            ->select('status', DB::raw('count(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $applicationsByStatus = Application::query()
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -41,12 +47,15 @@ class AdminDashboardController extends Controller
                     'published' => (int) ($offersByStatus[OfferStatus::Published->value] ?? 0),
                     'draft' => (int) ($offersByStatus[OfferStatus::Draft->value] ?? 0),
                     'closed' => (int) ($offersByStatus[OfferStatus::Closed->value] ?? 0),
+                    'by_status' => $this->statusBreakdown(OfferStatus::cases(), $offersByStatus),
                 ],
                 'applications' => [
                     'total' => Application::count(),
                     'pending' => Application::where('status', ApplicationStatus::Pending)->count(),
+                    'by_status' => $this->statusBreakdown(ApplicationStatus::cases(), $applicationsByStatus),
                 ],
                 'organizations' => Organization::count(),
+                'signups' => $this->monthlySignups(),
                 'recent_users' => AdminUserResource::collection(
                     User::query()
                         ->with('organizations')
@@ -57,5 +66,41 @@ class AdminDashboardController extends Controller
                 ),
             ],
         ]);
+    }
+
+    /**
+     * @param  array<int, OfferStatus|ApplicationStatus>  $statuses
+     * @param  Collection<string, int>  $counts
+     * @return array<int, array{status: string, label: string, count: int}>
+     */
+    private function statusBreakdown(array $statuses, Collection $counts): array
+    {
+        return collect($statuses)
+            ->map(fn (OfferStatus|ApplicationStatus $status): array => [
+                'status' => $status->value,
+                'label' => $status->label(),
+                'count' => (int) ($counts[$status->value] ?? 0),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{month: string, count: int}>
+     */
+    private function monthlySignups(int $months = 6): array
+    {
+        return collect(range($months - 1, 0))
+            ->map(function (int $offset): array {
+                $start = now()->subMonthsNoOverflow($offset)->startOfMonth();
+                $end = $start->copy()->endOfMonth();
+
+                return [
+                    'month' => $start->format('Y-m'),
+                    'count' => User::whereBetween('created_at', [$start, $end])->count(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 }

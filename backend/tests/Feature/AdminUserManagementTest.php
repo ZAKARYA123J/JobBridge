@@ -94,18 +94,66 @@ class AdminUserManagementTest extends TestCase
 
         $this->putJson('/api/admin/users/'.$candidate->id, [
             'name' => 'Updated Candidate',
-            'email' => 'updated@example.com',
             'role' => 'RECRUITER',
         ])->assertOk()
             ->assertJsonPath('data.name', 'Updated Candidate')
-            ->assertJsonPath('data.email', 'updated@example.com')
+            ->assertJsonPath('data.email', $candidate->email)
             ->assertJsonPath('data.role', 'RECRUITER');
 
         $this->assertDatabaseHas('users', [
             'id' => $candidate->id,
             'name' => 'Updated Candidate',
-            'email' => 'updated@example.com',
+            'email' => $candidate->email,
             'role' => 'RECRUITER',
+        ]);
+    }
+
+    public function test_admin_cannot_change_an_existing_users_email(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $candidate = User::factory()->candidate()->create(['email' => 'original@example.com']);
+
+        $this->putJson('/api/admin/users/'.$candidate->id, [
+            'name' => $candidate->name,
+            'email' => 'updated@example.com',
+            'role' => 'CANDIDATE',
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $candidate->id,
+            'email' => 'original@example.com',
+        ]);
+    }
+
+    public function test_admin_cannot_create_a_second_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Sanctum::actingAs($admin);
+
+        $this->postJson('/api/admin/users', [
+            'name' => 'Second Admin',
+            'email' => 'second.admin@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'role' => 'ADMIN',
+        ])->assertUnprocessable()->assertJsonValidationErrors('role');
+
+        $this->assertDatabaseMissing('users', ['email' => 'second.admin@example.com']);
+    }
+
+    public function test_admin_cannot_promote_another_user_to_admin(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $candidate = User::factory()->candidate()->create();
+
+        $this->putJson('/api/admin/users/'.$candidate->id, [
+            'name' => $candidate->name,
+            'role' => 'ADMIN',
+        ])->assertUnprocessable()->assertJsonValidationErrors('role');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $candidate->id,
+            'role' => 'CANDIDATE',
         ]);
     }
 
@@ -166,11 +214,16 @@ class AdminUserManagementTest extends TestCase
             ->assertJsonPath('data.users.recruiters', 1)
             ->assertJsonPath('data.users.admins', 1)
             ->assertJsonCount(4, 'data.recent_users')
+            ->assertJsonCount(6, 'data.signups')
+            ->assertJsonPath('data.signups.5.count', 4)
+            ->assertJsonPath('data.offers.by_status.0.status', 'DRAFT')
+            ->assertJsonPath('data.applications.by_status.0.status', 'PENDING')
             ->assertJsonStructure([
                 'data' => [
-                    'offers' => ['total', 'published', 'draft', 'closed'],
-                    'applications' => ['total', 'pending'],
+                    'offers' => ['total', 'published', 'draft', 'closed', 'by_status'],
+                    'applications' => ['total', 'pending', 'by_status'],
                     'organizations',
+                    'signups',
                 ],
             ]);
     }

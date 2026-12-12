@@ -36,7 +36,6 @@ class ProfileTest extends TestCase
 
         $this->putJson('/api/profile', [
             'name' => 'Updated Name',
-            'email' => 'updated@example.com',
             'phone' => '+212611111111',
             'headline' => 'Laravel developer',
             'location' => 'Casablanca',
@@ -44,30 +43,45 @@ class ProfileTest extends TestCase
             'bio' => 'I build web applications.',
         ])->assertOk()
             ->assertJsonPath('data.name', 'Updated Name')
-            ->assertJsonPath('data.email', 'updated@example.com')
+            ->assertJsonPath('data.email', $user->email)
             ->assertJsonPath('data.headline', 'Laravel developer');
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'name' => 'Updated Name',
-            'email' => 'updated@example.com',
+            'email' => $user->email,
             'location' => 'Casablanca',
         ]);
-
-        $this->assertNull($user->fresh()->email_verified_at);
     }
 
-    public function test_users_cannot_take_another_users_email(): void
+    public function test_user_cannot_change_their_email(): void
     {
-        User::factory()->create(['email' => 'taken@example.com']);
-        $user = User::factory()->candidate()->create();
+        $user = User::factory()->candidate()->create(['email' => 'original@example.com']);
 
         Sanctum::actingAs($user);
 
         $this->putJson('/api/profile', [
             'name' => $user->name,
-            'email' => 'taken@example.com',
+            'email' => 'updated@example.com',
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'email' => 'original@example.com',
+        ]);
+    }
+
+    public function test_user_can_submit_their_current_email_unchanged(): void
+    {
+        $user = User::factory()->candidate()->create(['email' => 'original@example.com']);
+
+        Sanctum::actingAs($user);
+
+        $this->putJson('/api/profile', [
+            'name' => $user->name,
+            'email' => 'original@example.com',
+        ])->assertOk()
+            ->assertJsonPath('data.email', 'original@example.com');
     }
 
     public function test_user_can_change_their_password(): void
@@ -122,6 +136,19 @@ class ProfileTest extends TestCase
             ->assertJsonValidationErrors('current_password');
 
         $this->assertDatabaseHas('users', ['id' => $user->id]);
+    }
+
+    public function test_only_admin_cannot_delete_their_account(): void
+    {
+        $admin = User::factory()->admin()->create(['password' => 'password']);
+
+        Sanctum::actingAs($admin);
+
+        $this->deleteJson('/api/profile', ['current_password' => 'password'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('current_password');
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
     }
 
     public function test_guest_cannot_view_profile(): void

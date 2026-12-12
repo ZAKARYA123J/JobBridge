@@ -43,6 +43,13 @@ export function formatDate(value, options = {}) {
   }).format(new Date(value))
 }
 
+export function formatMonth(value) {
+  if (!value) return ''
+  return new Intl.DateTimeFormat(dateLocale(), { month: 'short' }).format(
+    new Date(`${value}-01T00:00:00`),
+  )
+}
+
 export function timeAgo(value) {
   if (!value) return ''
   const diff = Date.now() - new Date(value).getTime()

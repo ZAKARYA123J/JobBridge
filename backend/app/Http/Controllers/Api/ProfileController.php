@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\User;
+use App\UserRole;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -24,13 +25,7 @@ class ProfileController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
-                Rule::unique('users', 'email')->ignore($user->id),
-            ],
+            'email' => ['sometimes', 'string', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'headline' => ['nullable', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
@@ -38,12 +33,15 @@ class ProfileController extends Controller
             'bio' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $user->fill($data);
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
+        if (isset($data['email']) && $data['email'] !== $user->email) {
+            throw ValidationException::withMessages([
+                'email' => ['Email addresses cannot be changed.'],
+            ]);
         }
 
+        unset($data['email']);
+
+        $user->fill($data);
         $user->save();
 
         return new UserResource($user->load('organizations'));
@@ -82,6 +80,12 @@ class ProfileController extends Controller
         if (! Hash::check($request->string('current_password')->toString(), $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => ['The current password is incorrect.'],
+            ]);
+        }
+
+        if ($user->isAdmin() && User::where('role', UserRole::Admin->value)->count() <= 1) {
+            throw ValidationException::withMessages([
+                'current_password' => ['The only admin account cannot be deleted.'],
             ]);
         }
 

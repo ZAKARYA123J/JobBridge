@@ -1,17 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  BadgeCheck,
-  Building2,
-  Loader2,
-  Lock,
-  Mail,
-  MapPin,
-  Save,
-  ShieldCheck,
-  Trash2,
-  UserRound,
-} from 'lucide-react'
+import { Building2, Loader2, Lock, Mail, MapPin, Save, Trash2, UserRound } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '../components/ui/Modal'
@@ -19,6 +8,40 @@ import { useProfile, useDeleteAccount, useUpdatePassword, useUpdateProfile } fro
 import { getErrorMessage } from '../lib/api'
 import { formatDate, initials } from '../lib/format'
 import { roleLabel } from '../lib/enums'
+
+const EMPTY_PASSWORD_FORM = { current_password: '', password: '', password_confirmation: '' }
+const MIN_PASSWORD_LENGTH = 8
+
+function toForm(profile) {
+  return {
+    name: profile?.name || '',
+    phone: profile?.phone || '',
+    headline: profile?.headline || '',
+    location: profile?.location || '',
+    website: profile?.website || '',
+    bio: profile?.bio || '',
+  }
+}
+
+function SectionHeader({ icon: Icon, title, description }) {
+  return (
+    <div className="border-b border-slate-100 pb-4">
+      <div className="flex items-center gap-2.5">
+        <Icon className="h-[18px] w-[18px] text-slate-400" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+      </div>
+      {description ? <p className="mt-1 text-sm leading-6 text-slate-500">{description}</p> : null}
+    </div>
+  )
+}
+
+function Spinner({ pending, icon: Icon }) {
+  return pending ? (
+    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+  ) : (
+    <Icon className="h-4 w-4" aria-hidden="true" />
+  )
+}
 
 export function ProfilePage() {
   const { t } = useTranslation()
@@ -30,22 +53,31 @@ export function ProfilePage() {
 
   const profile = profileQuery.data
 
-  const [form, setForm] = useState(() => ({
-    name: profile?.name || '',
-    email: profile?.email || '',
-    phone: profile?.phone || '',
-    headline: profile?.headline || '',
-    location: profile?.location || '',
-    website: profile?.website || '',
-    bio: profile?.bio || '',
-  }))
-  const [passwordForm, setPasswordForm] = useState({
-    current_password: '',
-    password: '',
-    password_confirmation: '',
-  })
+  const [form, setForm] = useState(() => toForm(profile))
+  const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD_FORM)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
+
+  // The profile often arrives after first render; fill the form once it does.
+  const hydrated = useRef(Boolean(profile))
+  useEffect(() => {
+    if (profile && !hydrated.current) {
+      hydrated.current = true
+      setForm(toForm(profile))
+    }
+  }, [profile])
+
+  const isDirty = useMemo(() => {
+    if (!profile) return false
+    const saved = toForm(profile)
+    return Object.keys(saved).some((key) => saved[key] !== form[key])
+  }, [profile, form])
+
+  const passwordTooShort =
+    passwordForm.password.length > 0 && passwordForm.password.length < MIN_PASSWORD_LENGTH
+  const passwordsMismatch =
+    passwordForm.password_confirmation.length > 0 &&
+    passwordForm.password !== passwordForm.password_confirmation
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -55,18 +87,22 @@ export function ProfilePage() {
     setPasswordForm((current) => ({ ...current, [field]: value }))
   }
 
+  function closeDeleteModal() {
+    setDeleteOpen(false)
+    setDeletePassword('')
+  }
+
   async function handleProfileSubmit(event) {
     event.preventDefault()
 
-    if (!form.name.trim() || !form.email.trim()) {
-      toast.error(t('profile.nameEmailRequired'))
+    if (!form.name.trim()) {
+      toast.error(t('profile.nameRequired'))
       return
     }
 
     try {
       await updateProfile.mutateAsync({
         name: form.name.trim(),
-        email: form.email.trim(),
         phone: form.phone.trim() || null,
         headline: form.headline.trim() || null,
         location: form.location.trim() || null,
@@ -89,7 +125,7 @@ export function ProfilePage() {
 
     try {
       await updatePassword.mutateAsync(passwordForm)
-      setPasswordForm({ current_password: '', password: '', password_confirmation: '' })
+      setPasswordForm(EMPTY_PASSWORD_FORM)
       toast.success(t('profile.passwordChanged'))
     } catch (error) {
       toast.error(getErrorMessage(error, t('profile.passwordError')))
@@ -111,8 +147,11 @@ export function ProfilePage() {
   if (!profile) {
     return (
       <div className="container-page py-16">
-        <div className="card flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500">
-          <Loader2 className="h-5 w-5 animate-spin" />
+        <div
+          role="status"
+          className="card flex items-center justify-center gap-2 px-6 py-16 text-sm text-slate-500"
+        >
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           {t('profile.loading')}
         </div>
       </div>
@@ -120,62 +159,72 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="container-page max-w-5xl py-8">
-      <div className="card overflow-hidden">
-        <div className="h-24 bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500" />
-        <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <span className="-mt-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl font-bold text-brand-700 shadow-md ring-1 ring-slate-200">
-              {initials(profile.name)}
-            </span>
-            <div className="pb-1">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">{profile.name}</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                {profile.headline || t('profile.headlinePlaceholder')}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700">
-                  <BadgeCheck className="h-3.5 w-3.5" />
-                  {roleLabel(t, profile)}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5" />
-                  {profile.email}
-                </span>
-                {profile.location ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {profile.location}
-                  </span>
-                ) : null}
-                {profile.created_at ? (
-                  <span>{t('profile.memberSince', { date: formatDate(profile.created_at) })}</span>
-                ) : null}
-              </div>
+    <div className="container-page max-w-5xl py-10">
+      {/* Identity header */}
+      <header className="card p-6 sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <span
+            aria-hidden="true"
+            className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-brand-50 text-2xl font-semibold text-brand-700 ring-1 ring-brand-100"
+          >
+            {initials(profile.name)}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="truncate text-2xl font-semibold tracking-tight text-slate-900">
+                {profile.name}
+              </h1>
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                {roleLabel(t, profile)}
+              </span>
             </div>
+            <p className="mt-1 text-sm text-slate-600">
+              {profile.headline || t('profile.headlinePlaceholder')}
+            </p>
+
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-slate-500">
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">{t('profile.email')}</dt>
+                <Mail className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                <dd className="truncate">{profile.email}</dd>
+              </div>
+              {profile.location ? (
+                <div className="flex items-center gap-1.5">
+                  <dt className="sr-only">{t('profile.location')}</dt>
+                  <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                  <dd>{profile.location}</dd>
+                </div>
+              ) : null}
+              {profile.created_at ? (
+                <div>
+                  <dd>{t('profile.memberSince', { date: formatDate(profile.created_at) })}</dd>
+                </div>
+              ) : null}
+            </dl>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
-        <form onSubmit={handleProfileSubmit} className="card p-6">
-          <div className="flex items-center gap-2">
-            <UserRound className="h-5 w-5 text-brand-600" />
-            <h2 className="text-base font-semibold text-slate-900">{t('profile.personalInfo')}</h2>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            {t('profile.personalInfoDesc')}
-          </p>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        {/* Personal information */}
+        <form onSubmit={handleProfileSubmit} className="card p-6 sm:p-8">
+          <SectionHeader
+            icon={UserRound}
+            title={t('profile.personalInfo')}
+            description={t('profile.personalInfoDesc')}
+          />
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-2">
             <div>
               <label htmlFor="profile-name" className="field-label">
-                {t('profile.fullName')} <span className="text-rose-500">*</span>
+                {t('profile.fullName')} <span className="text-rose-600">*</span>
               </label>
               <input
                 id="profile-name"
                 type="text"
                 required
+                autoComplete="name"
                 value={form.name}
                 onChange={(event) => update('name', event.target.value)}
                 className="field-input"
@@ -183,16 +232,19 @@ export function ProfilePage() {
             </div>
             <div>
               <label htmlFor="profile-email" className="field-label">
-                {t('profile.email')} <span className="text-rose-500">*</span>
+                {t('profile.email')}
               </label>
               <input
                 id="profile-email"
                 type="email"
-                required
-                value={form.email}
-                onChange={(event) => update('email', event.target.value)}
-                className="field-input"
+                value={profile.email}
+                disabled
+                aria-describedby="profile-email-hint"
+                className="field-input disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
               />
+              <p id="profile-email-hint" className="mt-1.5 text-xs text-slate-500">
+                {t('profile.emailReadOnly')}
+              </p>
             </div>
             <div>
               <label htmlFor="profile-phone" className="field-label">
@@ -201,6 +253,7 @@ export function ProfilePage() {
               <input
                 id="profile-phone"
                 type="tel"
+                autoComplete="tel"
                 value={form.phone}
                 onChange={(event) => update('phone', event.target.value)}
                 placeholder={t('profile.phonePlaceholder')}
@@ -214,6 +267,7 @@ export function ProfilePage() {
               <input
                 id="profile-location"
                 type="text"
+                autoComplete="address-level2"
                 value={form.location}
                 onChange={(event) => update('location', event.target.value)}
                 placeholder={t('profile.locationPlaceholder')}
@@ -241,6 +295,7 @@ export function ProfilePage() {
               <input
                 id="profile-website"
                 type="url"
+                autoComplete="url"
                 value={form.website}
                 onChange={(event) => update('website', event.target.value)}
                 placeholder={t('profile.websitePlaceholder')}
@@ -260,39 +315,49 @@ export function ProfilePage() {
                 placeholder={t('profile.aboutPlaceholder')}
                 className="field-textarea"
               />
-              <p className="mt-1 text-xs text-slate-400">{form.bio.length}/2000</p>
+              <p className="mt-1.5 text-right text-xs tabular-nums text-slate-500">
+                {form.bio.length}/2000
+              </p>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={updateProfile.isPending}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {updateProfile.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            {updateProfile.isPending ? t('profile.saving') : t('profile.saveChanges')}
-          </button>
+          <div className="mt-6 flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+            {isDirty ? (
+              <button
+                type="button"
+                onClick={() => setForm(toForm(profile))}
+                disabled={updateProfile.isPending}
+                className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60"
+              >
+                {t('common.cancel')}
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              disabled={updateProfile.isPending || !isDirty}
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Spinner pending={updateProfile.isPending} icon={Save} />
+              {updateProfile.isPending ? t('profile.saving') : t('profile.saveChanges')}
+            </button>
+          </div>
         </form>
 
+        {/* Side column */}
         <div className="space-y-6">
           {profile.organizations?.length ? (
             <section className="card p-6">
-              <div className="flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-brand-600" />
-                <h2 className="text-base font-semibold text-slate-900">{t('profile.organizations')}</h2>
-              </div>
-              <ul className="mt-4 space-y-3">
+              <SectionHeader icon={Building2} title={t('profile.organizations')} />
+              <ul className="mt-2 divide-y divide-slate-100">
                 {profile.organizations.map((organization) => (
-                  <li
-                    key={organization.id}
-                    className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5"
-                  >
-                    <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="truncate text-sm font-medium text-slate-700">
+                  <li key={organization.id} className="flex items-center gap-3 py-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-600"
+                    >
+                      {initials(organization.name)}
+                    </span>
+                    <span className="truncate text-sm font-medium text-slate-800">
                       {organization.name}
                     </span>
                   </li>
@@ -302,13 +367,13 @@ export function ProfilePage() {
           ) : null}
 
           <form onSubmit={handlePasswordSubmit} className="card p-6">
-            <div className="flex items-center gap-2">
-              <Lock className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-semibold text-slate-900">{t('profile.password')}</h2>
-            </div>
-            <p className="mt-1 text-sm text-slate-500">{t('profile.passwordHint')}</p>
+            <SectionHeader
+              icon={Lock}
+              title={t('profile.password')}
+              description={t('profile.passwordHint')}
+            />
 
-            <div className="mt-4 space-y-4">
+            <div className="mt-5 space-y-4">
               <div>
                 <label htmlFor="current-password" className="field-label">
                   {t('profile.currentPassword')}
@@ -332,6 +397,8 @@ export function ProfilePage() {
                   type="password"
                   autoComplete="new-password"
                   required
+                  minLength={MIN_PASSWORD_LENGTH}
+                  aria-invalid={passwordTooShort}
                   value={passwordForm.password}
                   onChange={(event) => updatePasswordField('password', event.target.value)}
                   className="field-input"
@@ -346,39 +413,50 @@ export function ProfilePage() {
                   type="password"
                   autoComplete="new-password"
                   required
+                  aria-invalid={passwordsMismatch}
+                  aria-describedby={passwordsMismatch ? 'confirm-password-error' : undefined}
                   value={passwordForm.password_confirmation}
                   onChange={(event) =>
                     updatePasswordField('password_confirmation', event.target.value)
                   }
                   className="field-input"
                 />
+                {passwordsMismatch ? (
+                  <p id="confirm-password-error" role="alert" className="mt-1.5 text-xs text-rose-600">
+                    {t('profile.newPasswordsMismatch')}
+                  </p>
+                ) : null}
               </div>
             </div>
 
             <button
               type="submit"
-              disabled={updatePassword.isPending}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={
+                updatePassword.isPending ||
+                passwordTooShort ||
+                passwordsMismatch ||
+                !passwordForm.current_password ||
+                !passwordForm.password
+              }
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {updatePassword.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              <Spinner pending={updatePassword.isPending} icon={Lock} />
               {updatePassword.isPending ? t('profile.updating') : t('profile.updatePassword')}
             </button>
           </form>
 
           <section className="card border-rose-200 p-6">
-            <div className="flex items-center gap-2">
-              <Trash2 className="h-5 w-5 text-rose-600" />
-              <h2 className="text-base font-semibold text-slate-900">{t('profile.deleteAccount')}</h2>
-            </div>
-            <p className="mt-1 text-sm text-slate-500">
-              {t('profile.deleteAccountDesc')}
-            </p>
+            <SectionHeader
+              icon={Trash2}
+              title={t('profile.deleteAccount')}
+              description={t('profile.deleteAccountDesc')}
+            />
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
               {t('profile.deleteMyAccount')}
             </button>
           </section>
@@ -387,10 +465,7 @@ export function ProfilePage() {
 
       <Modal
         open={deleteOpen}
-        onClose={() => {
-          setDeleteOpen(false)
-          setDeletePassword('')
-        }}
+        onClose={closeDeleteModal}
         title={t('profile.deleteTitle')}
         description={t('profile.deleteDesc')}
         size="sm"
@@ -405,6 +480,7 @@ export function ProfilePage() {
               type="password"
               autoComplete="current-password"
               required
+              autoFocus
               value={deletePassword}
               onChange={(event) => setDeletePassword(event.target.value)}
               className="field-input"
@@ -413,20 +489,17 @@ export function ProfilePage() {
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={() => {
-                setDeleteOpen(false)
-                setDeletePassword('')
-              }}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              onClick={closeDeleteModal}
+              className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={deleteAccount.isPending || !deletePassword}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {deleteAccount.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              <Spinner pending={deleteAccount.isPending} icon={Trash2} />
               {deleteAccount.isPending ? t('profile.deleting') : t('profile.deleteConfirm')}
             </button>
           </div>

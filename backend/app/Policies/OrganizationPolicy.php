@@ -20,7 +20,11 @@ class OrganizationPolicy
 
     public function create(User $user): bool
     {
-        return $user->role === UserRole::Recruiter || $user->isAdmin();
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->role === UserRole::Recruiter && ! $user->organizations()->exists();
     }
 
     public function update(User $user, Organization $organization): bool

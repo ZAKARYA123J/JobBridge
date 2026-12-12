@@ -76,11 +76,7 @@ class OfferController extends Controller
 
         $search = $filters['q'] ?? null;
         if ($search !== null && $search !== '') {
-            $query->where(function ($query) use ($search): void {
-                $query->where('title', 'like', '%'.$search.'%')
-                    ->orWhere('summary', 'like', '%'.$search.'%')
-                    ->orWhereHas('organization', fn ($query) => $query->where('name', 'like', '%'.$search.'%'));
-            });
+            $query->where('title', 'like', '%'.$search.'%');
         }
 
         foreach (['type', 'status', 'city_id', 'sector_id', 'organization_id', 'contract_type', 'work_mode', 'experience', 'pay_period'] as $field) {

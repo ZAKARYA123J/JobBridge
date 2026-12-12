@@ -48,11 +48,19 @@ class AdminUserController extends Controller
     {
         $data = $request->validate($this->rules());
 
+        $role = UserRole::from($data['role']);
+
+        if ($role === UserRole::Admin && $this->adminExists()) {
+            throw ValidationException::withMessages([
+                'role' => ['Only one admin account is allowed.'],
+            ]);
+        }
+
         $user = User::create([
             ...$this->profileAttributes($data),
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-            'role' => UserRole::from($data['role']),
+            'role' => $role,
         ]);
 
         $user->forceFill(['email_verified_at' => now()])->save();
@@ -65,22 +73,30 @@ class AdminUserController extends Controller
     public function update(Request $request, User $user): AdminUserResource
     {
         $data = $request->validate($this->rules($user));
+        $role = UserRole::from($data['role']);
 
-        if ($user->is($request->user()) && UserRole::from($data['role']) !== $user->role) {
+        if ($user->is($request->user()) && $role !== $user->role) {
             throw ValidationException::withMessages([
-                'role' => 'You cannot change your own role.',
+                'role' => ['You cannot change your own role.'],
+            ]);
+        }
+
+        if ($role === UserRole::Admin && $user->role !== UserRole::Admin && $this->adminExists($user)) {
+            throw ValidationException::withMessages([
+                'role' => ['Only one admin account is allowed.'],
+            ]);
+        }
+
+        if (isset($data['email']) && $data['email'] !== $user->email) {
+            throw ValidationException::withMessages([
+                'email' => ['Email addresses cannot be changed.'],
             ]);
         }
 
         $user->fill([
             ...$this->profileAttributes($data),
-            'email' => $data['email'],
-            'role' => UserRole::from($data['role']),
+            'role' => $role,
         ]);
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
 
         if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
@@ -99,6 +115,12 @@ class AdminUserController extends Controller
             'You cannot delete your own account from the admin area.'
         );
 
+        if ($user->isAdmin() && ! $this->adminExists($user)) {
+            throw ValidationException::withMessages([
+                'user' => ['The only admin account cannot be deleted.'],
+            ]);
+        }
+
         $user->tokens()->delete();
         $user->delete();
 
@@ -112,14 +134,9 @@ class AdminUserController extends Controller
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique('users', 'email')->ignore($user?->id),
-            ],
+            'email' => $user
+                ? ['sometimes', 'string', 'lowercase', 'email', 'max:255']
+                : ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => [
                 $user ? 'nullable' : 'required',
                 'confirmed',
@@ -153,5 +170,13 @@ class AdminUserController extends Controller
     private function loadRelations(User $user): User
     {
         return $user->load('organizations')->loadCount(['applications', 'savedOffers', 'organizations']);
+    }
+
+    private function adminExists(?User $except = null): bool
+    {
+        return User::query()
+            ->where('role', UserRole::Admin->value)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))
+            ->exists();
     }
 }

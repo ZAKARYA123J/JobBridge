@@ -343,9 +343,12 @@ function UserFormModal({ open, user, currentUserId, saving, onClose, onSubmit })
     }
 
     const payload = { ...form }
-    if (isEditing && !payload.password) {
-      delete payload.password
-      delete payload.password_confirmation
+    if (isEditing) {
+      delete payload.email
+      if (!payload.password) {
+        delete payload.password
+        delete payload.password_confirmation
+      }
     }
 
     await onSubmit(payload)
@@ -380,11 +383,18 @@ function UserFormModal({ open, user, currentUserId, saving, onClose, onSubmit })
             <input
               id="admin-user-email"
               type="email"
-              className="field-input"
+              className="field-input disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
               value={form.email}
               onChange={(event) => updateField('email', event.target.value)}
-              required
+              disabled={isEditing}
+              aria-describedby={isEditing ? 'admin-user-email-hint' : undefined}
+              required={!isEditing}
             />
+            {isEditing ? (
+              <p id="admin-user-email-hint" className="mt-1 text-xs text-slate-400">
+                {t('adminUsers.emailReadOnly')}
+              </p>
+            ) : null}
           </div>
           <div>
             <label htmlFor="admin-user-role" className="field-label">
@@ -399,7 +409,9 @@ function UserFormModal({ open, user, currentUserId, saving, onClose, onSubmit })
             >
               <option value="CANDIDATE">{t('enums.role.CANDIDATE')}</option>
               <option value="RECRUITER">{t('enums.role.RECRUITER')}</option>
-              <option value="ADMIN">{t('enums.role.ADMIN')}</option>
+              {form.role === 'ADMIN' ? (
+                <option value="ADMIN">{t('enums.role.ADMIN')}</option>
+              ) : null}
             </select>
             {isSelf ? (
               <p className="mt-1 text-xs text-slate-500">{t('adminUsers.ownRoleHint')}</p>

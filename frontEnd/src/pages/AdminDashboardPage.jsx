@@ -10,19 +10,37 @@ import {
   Users,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { BarChart } from '../components/dashboard/BarChart'
 import { DashboardHeader } from '../components/dashboard/DashboardHeader'
+import { DonutChart } from '../components/dashboard/DonutChart'
+import { LineChart } from '../components/dashboard/LineChart'
 import { StatCard } from '../components/dashboard/StatCard'
 import { Badge } from '../components/ui/Badge'
 import { PageLoader } from '../components/ui/Spinner'
 import { useAdminDashboard } from '../hooks/useAdmin'
 import { useAuthStore } from '../stores/authStore'
-import { formatDate, formatNumber, initials } from '../lib/format'
-import { roleLabel } from '../lib/enums'
+import { formatDate, formatMonth, formatNumber, initials } from '../lib/format'
+import { roleLabel, statusLabel } from '../lib/enums'
 
 const roleTone = {
   ADMIN: 'bg-violet-50 text-violet-700 ring-violet-200',
   RECRUITER: 'bg-brand-50 text-brand-700 ring-brand-200',
   CANDIDATE: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+}
+
+const offerStatusColors = {
+  DRAFT: '#94a3b8',
+  PUBLISHED: '#10b981',
+  CLOSED: '#f59e0b',
+  ARCHIVED: '#64748b',
+}
+
+const applicationStatusColors = {
+  PENDING: '#f59e0b',
+  REVIEWED: '#0ea5e9',
+  SHORTLISTED: '#8b5cf6',
+  ACCEPTED: '#10b981',
+  REJECTED: '#f43f5e',
 }
 
 export function AdminDashboardPage() {
@@ -36,6 +54,46 @@ export function AdminDashboardPage() {
   const offers = data?.offers || {}
   const applications = data?.applications || {}
   const recentUsers = data?.recent_users || []
+
+  const signups = (data?.signups || []).map((entry) => ({
+    label: formatMonth(entry.month),
+    value: entry.count ?? 0,
+  }))
+
+  const usersByRole = [
+    {
+      key: 'CANDIDATE',
+      label: t('enums.role.CANDIDATE'),
+      value: users.candidates ?? 0,
+      color: '#10b981',
+    },
+    {
+      key: 'RECRUITER',
+      label: t('enums.role.RECRUITER'),
+      value: users.recruiters ?? 0,
+      color: '#2447f0',
+    },
+    {
+      key: 'ADMIN',
+      label: t('enums.role.ADMIN'),
+      value: users.admins ?? 0,
+      color: '#8b5cf6',
+    },
+  ]
+
+  const offersByStatus = (offers.by_status || []).map((entry) => ({
+    key: entry.status,
+    label: statusLabel(t, entry.status, entry.label),
+    value: entry.count ?? 0,
+    color: offerStatusColors[entry.status] || '#94a3b8',
+  }))
+
+  const applicationsByStatus = (applications.by_status || []).map((entry) => ({
+    key: entry.status,
+    label: statusLabel(t, entry.status, entry.label),
+    value: entry.count ?? 0,
+    color: applicationStatusColors[entry.status] || '#94a3b8',
+  }))
 
   return (
     <div className="container-page py-8">
@@ -78,6 +136,54 @@ export function AdminDashboardPage() {
           tone="violet"
           to="/admin/users?role=ADMIN"
         />
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <section className="card p-5 xl:col-span-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{t('adminDashboard.signups')}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{t('adminDashboard.signupsDesc')}</p>
+          </div>
+          <div className="mt-4">
+            <LineChart data={signups} label={t('adminDashboard.signups')} />
+          </div>
+        </section>
+
+        <section className="card p-5">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{t('adminDashboard.usersByRole')}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{t('adminDashboard.usersByRoleDesc')}</p>
+          </div>
+          <div className="mt-5">
+            <DonutChart
+              data={usersByRole}
+              totalLabel={t('adminDashboard.chartTotal')}
+              label={t('adminDashboard.usersByRole')}
+            />
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <section className="card p-5">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{t('adminDashboard.offersByStatus')}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{t('adminDashboard.offersByStatusDesc')}</p>
+          </div>
+          <div className="mt-4">
+            <BarChart data={offersByStatus} />
+          </div>
+        </section>
+
+        <section className="card p-5">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{t('adminDashboard.applicationsByStatus')}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{t('adminDashboard.applicationsByStatusDesc')}</p>
+          </div>
+          <div className="mt-4">
+            <BarChart data={applicationsByStatus} />
+          </div>
+        </section>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
