@@ -10,6 +10,7 @@ import {
   Menu,
   MessageCircle,
   Plus,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -60,7 +61,8 @@ export function Navbar() {
     closeMobileMenu()
   }, [pathname, closeMobileMenu])
 
-  const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN'
+  const isAdmin = user?.role === 'ADMIN'
+  const isRecruiter = user?.role === 'RECRUITER'
   const dashboardPath = '/dashboard'
 
   async function handleLogout() {
@@ -132,7 +134,15 @@ export function Navbar() {
 
               <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
 
-              {isRecruiter ? (
+              {isAdmin ? (
+                <Link
+                  to="/admin"
+                  className="hidden items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:inline-flex"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {t('nav.adminSpace')}
+                </Link>
+              ) : isRecruiter ? (
                 <Link
                   to="/recruiter/offers/new"
                   className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:inline-flex"

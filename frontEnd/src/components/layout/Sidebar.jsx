@@ -14,7 +14,9 @@ import {
   PanelLeftOpen,
   Plus,
   PlusCircle,
+  ShieldCheck,
   UserRound,
+  Users,
   X,
 } from 'lucide-react'
 import { Brand } from '../Brand'
@@ -126,12 +128,23 @@ function SidebarContent({ collapsed = false, onNavigate }) {
     0,
   )
 
-  const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN'
-  const isCandidate = user?.role === 'CANDIDATE' || user?.role === 'ADMIN'
+  const isAdmin = user?.role === 'ADMIN'
+  const isRecruiter = user?.role === 'RECRUITER'
+  const isCandidate = user?.role === 'CANDIDATE'
 
   const sections = [
     
   ]
+
+  if (user && isAdmin) {
+    sections.push({
+      title: t('sidebar.adminSpace'),
+      items: [
+        { to: '/admin', label: t('sidebar.adminOverview'), icon: ShieldCheck, end: true },
+        { to: '/admin/users', label: t('sidebar.adminUsers'), icon: Users },
+      ],
+    })
+  }
 
   if (user && isCandidate) {
     sections.push({

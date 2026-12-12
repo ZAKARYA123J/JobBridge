@@ -2,6 +2,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
+import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { AdminUsersPage } from './pages/AdminUsersPage'
 import { CompaniesPage } from './pages/CompaniesPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
@@ -50,17 +52,22 @@ export default function App() {
               <Route path="profile" element={<ProfilePage />} />
             </Route>
 
-            <Route element={<ProtectedRoute roles={['CANDIDATE', 'ADMIN']} />}>
+            <Route element={<ProtectedRoute roles={['CANDIDATE']} />}>
               <Route path="applications" element={<MyApplicationsPage />} />
               <Route path="saved" element={<SavedOffersPage />} />
             </Route>
 
-            <Route element={<ProtectedRoute roles={['RECRUITER', 'ADMIN']} />}>
+            <Route element={<ProtectedRoute roles={['RECRUITER']} />}>
               <Route path="recruiter" element={<Navigate to="/dashboard" replace />} />
               <Route path="recruiter/offers" element={<RecruiterOffersPage />} />
               <Route path="recruiter/offers/new" element={<OfferFormPage />} />
               <Route path="recruiter/offers/:id/edit" element={<OfferFormPage />} />
               <Route path="recruiter/applications" element={<RecruiterApplicationsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute roles={['ADMIN']} />}>
+              <Route path="admin" element={<AdminDashboardPage />} />
+              <Route path="admin/users" element={<AdminUsersPage />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

@@ -18,6 +18,8 @@ export const queryKeys = {
   conversations: ['conversations'],
   conversation: (id) => ['conversations', id, 'messages'],
   chatContacts: ['chat', 'contacts'],
+  adminUsers: ['admin', 'users'],
+  adminStats: ['admin', 'stats'],
 }
 
 export const queryClient = new QueryClient({
