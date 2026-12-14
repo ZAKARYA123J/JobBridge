@@ -85,8 +85,7 @@ TURSO_CONNECT_TIMEOUT=10
 TURSO_REQUEST_TIMEOUT=30
 ```
 
-CV uploads are stored on the `public` disk. Run `php artisan storage:link` if you serve uploaded
-files directly.
+CV uploads are stored privately on the `local` disk and streamed via `GET /api/applications/{id}/cv`. Public assets (such as organization logos and avatars) use the `public` disk — run `php artisan storage:link` to expose `/storage`.
 
 ### 2. Frontend
 

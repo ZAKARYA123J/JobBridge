@@ -28,6 +28,7 @@ import { useAuthStore } from '../stores/authStore'
 import {
   cn,
   formatDate,
+  formatNumber,
   formatSalary,
   statusTone,
   timeAgo,
@@ -67,8 +68,8 @@ export function OfferDetailPage() {
   const isTraining = offer.type === 'TRAINING'
   const isOwner = user && offer.organization && user.organizations?.some((org) => org.id === offer.organization.id)
   const isAdmin = user?.role === 'ADMIN'
-  const canSave = user && (user.role === 'CANDIDATE' || isAdmin)
-  const canApply = user?.role === 'CANDIDATE' || isAdmin
+  const canSave = user && user.role === 'CANDIDATE'
+  const canApply = user?.role === 'CANDIDATE'
 
   async function handleSave() {
     try {
@@ -360,6 +361,12 @@ export function OfferDetailPage() {
                     </a>
                   ) : null}
                   <Link
+                    to={`/companies/${offer.organization.id}`}
+                    className="text-xs font-medium text-brand-600 hover:text-brand-700"
+                  >
+                    {t('companies.viewCompany')}
+                  </Link>
+                  <Link
                     to={`/jobs?organization_id=${offer.organization.id}`}
                     className="text-xs font-medium text-slate-500 hover:text-brand-600"
                   >
@@ -391,7 +398,7 @@ function TrainingDetails({ detail }) {
       value: detail.is_free
         ? t('offerDetail.free')
         : detail.price
-          ? `${Number(detail.price).toLocaleString()} MAD`
+          ? `${formatNumber(detail.price)} ${t('common.currencyMad')}`
           : null,
     },
     {

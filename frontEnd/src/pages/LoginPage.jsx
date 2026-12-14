@@ -81,10 +81,18 @@ export function LoginPage() {
         </div>
 
         <div>
-          <label htmlFor="login-password" className="field-label">
-            {t('login.password')}
-          </label>
-          <div className="relative">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="field-label mb-0">
+              {t('login.password')}
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+            >
+              {t('login.forgotPassword')}
+            </Link>
+          </div>
+          <div className="relative mt-1.5">
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}
@@ -116,24 +124,26 @@ export function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('login.demoAccounts')}</p>
-        <p className="mt-1 text-xs text-slate-500">
-          {t('login.demoPassword')} <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">password</code>
-        </p>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {demoAccounts.map((account) => (
-            <button
-              key={account.email}
-              type="button"
-              onClick={() => setForm({ email: account.email, password: 'password' })}
-              className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-brand-300 hover:text-brand-700"
-            >
-              {t(account.labelKey)}
-            </button>
-          ))}
+      {import.meta.env.DEV ? (
+        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('login.demoAccounts')}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {t('login.demoPassword')} <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">password</code>
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {demoAccounts.map((account) => (
+              <button
+                key={account.email}
+                type="button"
+                onClick={() => setForm({ email: account.email, password: 'password' })}
+                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-brand-300 hover:text-brand-700"
+              >
+                {t(account.labelKey)}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
     </AuthShell>
   )
 }

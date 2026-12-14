@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { DashboardHeader } from '../components/dashboard/DashboardHeader'
 import { OfferCard } from '../components/offers/OfferCard'
 import { EmptyState } from '../components/ui/EmptyState'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
 import { Pagination } from '../components/ui/Pagination'
 import { useSavedOffers } from '../hooks/useOffers'
@@ -28,6 +29,8 @@ export function SavedOffersPage() {
       <div className="mt-6">
         {savedQuery.isLoading ? (
           <PageLoader />
+        ) : savedQuery.isError ? (
+          <QueryErrorState onRetry={() => savedQuery.refetch()} />
         ) : offers.length === 0 ? (
           <EmptyState
             icon={Bookmark}

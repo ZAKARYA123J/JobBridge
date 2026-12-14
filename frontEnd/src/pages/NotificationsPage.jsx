@@ -4,6 +4,7 @@ import { Bell, CheckCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Pagination } from '../components/ui/Pagination'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
 import {
   useMarkAllNotificationsRead,
@@ -61,6 +62,8 @@ export function NotificationsPage() {
       <div className="mt-6">
         {notificationsQuery.isLoading ? (
           <PageLoader />
+        ) : notificationsQuery.isError ? (
+          <QueryErrorState onRetry={() => notificationsQuery.refetch()} />
         ) : notifications.length === 0 ? (
           <EmptyState
             icon={Bell}

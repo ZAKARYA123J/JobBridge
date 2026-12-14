@@ -195,4 +195,52 @@ class OfferTest extends TestCase
 
         $this->getJson('/api/offers/'.$offer->id)->assertForbidden();
     }
+
+    public function test_guest_cannot_view_an_expired_published_offer(): void
+    {
+        $offer = Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now()->subDays(10),
+            'expires_at' => now()->subDay(),
+        ]);
+
+        $this->getJson('/api/offers/'.$offer->id)->assertForbidden();
+    }
+
+    public function test_search_matches_organization_name_and_summary(): void
+    {
+        $organization = Organization::factory()->create(['name' => 'MarocCloud Solutions']);
+        $offer = Offer::factory()->create([
+            'organization_id' => $organization->id,
+            'title' => 'Infrastructure Specialist',
+            'summary' => 'Kubernetes and Linux cluster operations.',
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $this->getJson('/api/offers?q=MarocCloud')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $offer->id);
+
+        $this->getJson('/api/offers?q=Kubernetes')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $offer->id);
+    }
+
+    public function test_recruiter_can_change_offer_status_and_delete_offer(): void
+    {
+        $organization = Organization::factory()->create();
+        $recruiter = User::factory()->recruiter()->create();
+        $organization->users()->attach($recruiter, ['role' => OrganizationRole::Owner->value]);
+        $offer = Offer::factory()->draft()->create(['organization_id' => $organization->id]);
+
+        Sanctum::actingAs($recruiter);
+
+        $this->postJson('/api/offers/'.$offer->id.'/status', ['status' => OfferStatus::Published->value])
+            ->assertOk()
+            ->assertJsonPath('data.status', OfferStatus::Published->value);
+
+        $this->deleteJson('/api/offers/'.$offer->id)->assertNoContent();
+        $this->assertSoftDeleted('offers', ['id' => $offer->id]);
+    }
 }

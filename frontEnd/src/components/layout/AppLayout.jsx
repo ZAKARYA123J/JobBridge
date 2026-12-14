@@ -10,9 +10,15 @@ import { useUiStore } from '../../stores/uiStore'
 export function AppLayout() {
   const { pathname } = useLocation()
   const isAuthenticated = useAuthStore((state) => Boolean(state.user && state.token))
+  const token = useAuthStore((state) => state.token)
+  const refreshUser = useAuthStore((state) => state.refreshUser)
   const closeMobileSidebar = useUiStore((state) => state.closeMobileSidebar)
 
   useRealtime()
+
+  useEffect(() => {
+    if (token) refreshUser()
+  }, [token, refreshUser])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })

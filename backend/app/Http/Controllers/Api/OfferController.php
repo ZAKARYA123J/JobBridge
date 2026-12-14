@@ -74,9 +74,14 @@ class OfferController extends Controller
             $query->whereIn('organization_id', $organizationIds);
         }
 
-        $search = $filters['q'] ?? null;
-        if ($search !== null && $search !== '') {
-            $query->where('title', 'like', '%'.$search.'%');
+        $search = trim((string) ($filters['q'] ?? ''));
+        if ($search !== '') {
+            $query->where(function ($query) use ($search): void {
+                $query->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('summary', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%')
+                    ->orWhereHas('organization', fn ($orgQuery) => $orgQuery->where('name', 'like', '%'.$search.'%'));
+            });
         }
 
         foreach (['type', 'status', 'city_id', 'sector_id', 'organization_id', 'contract_type', 'work_mode', 'experience', 'pay_period'] as $field) {
@@ -112,7 +117,10 @@ class OfferController extends Controller
     {
         $user = $request->user('sanctum');
 
-        if ($offer->status !== OfferStatus::Published) {
+        $isPubliclyVisible = $offer->status === OfferStatus::Published
+            && ($offer->expires_at === null || $offer->expires_at->isFuture());
+
+        if (! $isPubliclyVisible) {
             abort_unless($user !== null && Gate::forUser($user)->allows('update', $offer), 403);
         }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { BadgeCheck, Building2, ExternalLink, MapPin, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../components/ui/EmptyState'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { Spinner } from '../components/ui/Spinner'
 import { useOrganizations } from '../hooks/useOrganizations'
 import { truncate } from '../lib/format'
@@ -30,6 +31,7 @@ export function CompaniesPage() {
             <input
               type="search"
               value={search}
+              aria-label={t('companies.searchPlaceholder')}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('companies.searchPlaceholder')}
               className="field-input pl-9"
@@ -41,6 +43,8 @@ export function CompaniesPage() {
       <div className="container-page py-8">
         {organizationsQuery.isLoading ? (
           <Spinner />
+        ) : organizationsQuery.isError ? (
+          <QueryErrorState onRetry={() => organizationsQuery.refetch()} />
         ) : organizations.length === 0 ? (
           <EmptyState
             icon={Building2}
@@ -55,12 +59,18 @@ export function CompaniesPage() {
                 className="card flex h-full flex-col p-6 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md"
               >
                 <div className="flex items-start gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-50 to-brand-100 text-sm font-bold text-brand-700 ring-1 ring-brand-200">
-                    {organization.name?.slice(0, 2).toUpperCase()}
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100 text-sm font-bold text-brand-700 ring-1 ring-brand-200">
+                    {organization.logo ? (
+                      <img src={organization.logo} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      organization.name?.slice(0, 2).toUpperCase()
+                    )}
                   </span>
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-1.5 truncate text-base font-semibold text-slate-900">
-                      {organization.name}
+                      <Link to={`/companies/${organization.id}`} className="truncate hover:text-brand-600">
+                        {organization.name}
+                      </Link>
                       {organization.verified ? (
                         <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-500" aria-label={t('companies.verified')} />
                       ) : null}

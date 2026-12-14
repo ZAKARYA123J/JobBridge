@@ -21,7 +21,7 @@ class NotificationTest extends TestCase
 
     public function test_recruiter_is_notified_when_a_candidate_applies(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $organization = Organization::factory()->create();
         $recruiter = User::factory()->recruiter()->create();

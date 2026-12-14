@@ -7,6 +7,7 @@ import { ApplicationStatusBadge } from '../components/applications/ApplicationSt
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageLoader } from '../components/ui/Spinner'
 import { Pagination } from '../components/ui/Pagination'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import {
   downloadApplicationCv,
   useApplications,
@@ -105,6 +106,7 @@ export function RecruiterApplicationsPage() {
           <button
             key={option}
             type="button"
+            aria-pressed={status === option}
             onClick={() => {
               setStatus(option)
               setPage(1)
@@ -124,6 +126,8 @@ export function RecruiterApplicationsPage() {
       <div className="mt-6">
         {applicationsQuery.isLoading ? (
           <PageLoader />
+        ) : applicationsQuery.isError ? (
+          <QueryErrorState onRetry={() => applicationsQuery.refetch()} />
         ) : applications.length === 0 ? (
           <EmptyState
             icon={UserRound}

@@ -4,11 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrganizationResource;
+use App\Http\Resources\UserResource;
 use App\Models\Organization;
+use App\Models\User;
 use App\OrganizationRole;
+use App\UserRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrganizationController extends Controller
 {
@@ -32,7 +39,7 @@ class OrganizationController extends Controller
 
     public function show(Organization $organization): OrganizationResource
     {
-        return new OrganizationResource($organization->loadCount('offers'));
+        return new OrganizationResource($organization->loadCount(['offers', 'users']));
     }
 
     public function store(Request $request): JsonResponse
@@ -46,7 +53,14 @@ class OrganizationController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string', 'max:255'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        unset($data['logo']);
+
+        if ($request->hasFile('logo')) {
+            $data['logo'] = $request->file('logo')->store('logos', 'public');
+        }
 
         $organization = Organization::create([
             ...$data,
@@ -55,7 +69,9 @@ class OrganizationController extends Controller
 
         $organization->users()->attach($request->user(), ['role' => OrganizationRole::Owner->value]);
 
-        return (new OrganizationResource($organization))->response()->setStatusCode(201);
+        return (new OrganizationResource($organization->loadCount('offers')))
+            ->response()
+            ->setStatusCode(201);
     }
 
     public function update(Request $request, Organization $organization): OrganizationResource
@@ -69,14 +85,103 @@ class OrganizationController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string', 'max:255'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_logo' => ['sometimes', 'boolean'],
         ]);
 
-        if (isset($data['name'])) {
+        unset($data['logo'], $data['remove_logo']);
+
+        if ($request->boolean('remove_logo') && $organization->logo) {
+            Storage::disk('public')->delete($organization->logo);
+            $data['logo'] = null;
+        }
+
+        if ($request->hasFile('logo')) {
+            if ($organization->logo) {
+                Storage::disk('public')->delete($organization->logo);
+            }
+            $data['logo'] = $request->file('logo')->store('logos', 'public');
+        }
+
+        if (isset($data['name']) && $data['name'] !== $organization->name) {
             $data['slug'] = Organization::generateSlug($data['name']);
         }
 
         $organization->update($data);
 
-        return new OrganizationResource($organization);
+        return new OrganizationResource($organization->loadCount('offers'));
+    }
+
+    public function members(Organization $organization): JsonResponse
+    {
+        Gate::authorize('update', $organization);
+
+        $members = $organization->users()
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $member): array {
+                return [
+                    ...(new UserResource($member))->resolve(),
+                    'organization_role' => $member->pivot?->role,
+                ];
+            });
+
+        return response()->json(['data' => $members]);
+    }
+
+    public function addMember(Request $request, Organization $organization): JsonResponse
+    {
+        Gate::authorize('manageMembers', $organization);
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+            'role' => ['sometimes', Rule::enum(OrganizationRole::class)],
+        ]);
+
+        $member = User::where('email', $data['email'])->firstOrFail();
+
+        if ($member->role !== UserRole::Recruiter) {
+            throw ValidationException::withMessages([
+                'email' => ['Only recruiter accounts can be added to an organization.'],
+            ]);
+        }
+
+        if ($organization->users()->whereKey($member->id)->exists()) {
+            throw ValidationException::withMessages([
+                'email' => ['This user is already a member of the organization.'],
+            ]);
+        }
+
+        $role = $data['role'] ?? OrganizationRole::Recruiter->value;
+        $organization->users()->attach($member->id, ['role' => $role]);
+
+        return response()->json([
+            'data' => [
+                ...(new UserResource($member))->resolve(),
+                'organization_role' => $role,
+            ],
+        ], 201);
+    }
+
+    public function removeMember(Organization $organization, User $user): Response
+    {
+        Gate::authorize('manageMembers', $organization);
+
+        if (! $organization->users()->whereKey($user->id)->exists()) {
+            abort(404);
+        }
+
+        $pivotRole = $organization->users()->whereKey($user->id)->first()?->pivot?->role;
+        $ownerCount = $organization->users()->wherePivot('role', OrganizationRole::Owner->value)->count();
+
+        if ($pivotRole === OrganizationRole::Owner->value && $ownerCount <= 1) {
+            throw ValidationException::withMessages([
+                'user' => ['The only organization owner cannot be removed.'],
+            ]);
+        }
+
+        $organization->users()->detach($user->id);
+
+        return response()->noContent();
     }
 }

@@ -77,6 +77,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
               <button
                 key={option.labelKey}
                 type="button"
+                aria-pressed={(filters.type || '') === option.value}
                 onClick={() => setFilters({ type: option.value })}
                 className={cn(
                   'rounded-lg px-2 py-1.5 text-xs font-semibold transition',
@@ -163,6 +164,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
                   <button
                     key={skill.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleSkill(skill.id)}
                     className={cn(
                       'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',

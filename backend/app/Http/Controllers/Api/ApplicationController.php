@@ -16,7 +16,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicationController extends Controller
@@ -65,7 +67,20 @@ class ApplicationController extends Controller
         abort_unless($offer->expires_at === null || $offer->expires_at->isFuture(), 403, 'This offer has expired.');
         abort_if($offer->hasApplicationFrom($request->user()->id), 409, 'You have already applied to this offer.');
 
-        $cvPath = $request->file('cv')->store('cvs', 'public');
+        if ($request->hasFile('cv')) {
+            $cvPath = $request->file('cv')->store('cvs', 'local');
+        } else {
+            $profileCv = $request->user()->default_cv_path;
+            if (! $request->boolean('use_profile_cv') || ! $profileCv || ! Storage::disk('local')->exists($profileCv)) {
+                throw ValidationException::withMessages([
+                    'cv' => ['Please upload a CV file.'],
+                ]);
+            }
+
+            $extension = pathinfo($profileCv, PATHINFO_EXTENSION) ?: 'pdf';
+            $cvPath = 'cvs/'.Str::random(40).'.'.$extension;
+            Storage::disk('local')->copy($profileCv, $cvPath);
+        }
 
         $application = $offer->applications()->create([
             'user_id' => $request->user()->id,
@@ -130,6 +145,7 @@ class ApplicationController extends Controller
     {
         Gate::authorize('delete', $application);
 
+        $this->deleteStoredCv($application->cv_path);
         $application->delete();
 
         return response()->noContent();
@@ -139,11 +155,40 @@ class ApplicationController extends Controller
     {
         Gate::authorize('downloadCv', $application);
 
-        abort_unless($application->cv_path && Storage::disk('public')->exists($application->cv_path), 404);
+        $disk = $this->resolveCvDisk($application->cv_path);
+        abort_unless($disk !== null, 404);
 
-        return Storage::disk('public')->download(
+        return Storage::disk($disk)->download(
             $application->cv_path,
             'cv-application-'.$application->id.'.'.pathinfo($application->cv_path, PATHINFO_EXTENSION)
         );
+    }
+
+    private function resolveCvDisk(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                return $disk;
+            }
+        }
+
+        return null;
+    }
+
+    private function deleteStoredCv(?string $path): void
+    {
+        if (! $path || $path === 'cvs/demo-cv.pdf') {
+            return;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                Storage::disk($disk)->delete($path);
+            }
+        }
     }
 }

@@ -17,6 +17,17 @@ export const useAuthStore = create(
 
       clearSession: () => set({ user: null, token: null }),
 
+      refreshUser: async () => {
+        if (!get().token) return null
+        try {
+          const { data } = await api.get('/me')
+          set({ user: data.data })
+          return data.data
+        } catch {
+          return null
+        }
+      },
+
       login: async (credentials) => {
         const { data } = await api.post('/login', credentials)
         set({ user: data.data, token: data.token })

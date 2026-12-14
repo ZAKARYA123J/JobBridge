@@ -122,4 +122,30 @@ class AuthTest extends TestCase
     {
         $this->getJson('/api/dashboard')->assertUnauthorized();
     }
+
+    public function test_api_password_reset_and_email_verification_flow(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'verify@example.com']);
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/email/verification-notification')
+            ->assertOk()
+            ->assertJsonPath('status', 'verification-link-sent');
+
+        $signedUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'api.verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $this->getJson($signedUrl)
+            ->assertOk()
+            ->assertJsonPath('status', 'verified');
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        $this->postJson('/api/forgot-password', ['email' => 'verify@example.com'])
+            ->assertOk();
+    }
 }

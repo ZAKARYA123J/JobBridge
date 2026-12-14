@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\OrganizationRole;
 use App\UserRole;
 
 class OrganizationPolicy
@@ -30,5 +31,17 @@ class OrganizationPolicy
     public function update(User $user, Organization $organization): bool
     {
         return $user->manages($organization);
+    }
+
+    public function manageMembers(User $user, Organization $organization): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->organizations()
+            ->whereKey($organization->getKey())
+            ->wherePivot('role', OrganizationRole::Owner->value)
+            ->exists();
     }
 }

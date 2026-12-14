@@ -9,8 +9,10 @@ use App\UserRole;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -43,6 +45,78 @@ class ProfileController extends Controller
 
         $user->fill($data);
         $user->save();
+
+        return new UserResource($user->load('organizations'));
+    }
+
+    public function updateAvatar(Request $request): UserResource
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $path = $request->file('avatar')->store('avatars', 'public');
+        $user->update(['avatar_path' => $path]);
+
+        return new UserResource($user->load('organizations'));
+    }
+
+    public function destroyAvatar(Request $request): UserResource
+    {
+        $user = $request->user();
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+            $user->update(['avatar_path' => null]);
+        }
+
+        return new UserResource($user->load('organizations'));
+    }
+
+    public function updateCv(Request $request): UserResource
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
+        ]);
+
+        if ($user->default_cv_path) {
+            Storage::disk('local')->delete($user->default_cv_path);
+        }
+
+        $path = $request->file('cv')->store('profile-cvs', 'local');
+        $user->update(['default_cv_path' => $path]);
+
+        return new UserResource($user->load('organizations'));
+    }
+
+    public function downloadCv(Request $request): StreamedResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user->default_cv_path && Storage::disk('local')->exists($user->default_cv_path), 404);
+
+        return Storage::disk('local')->download(
+            $user->default_cv_path,
+            'profile-cv-'.$user->id.'.'.pathinfo($user->default_cv_path, PATHINFO_EXTENSION)
+        );
+    }
+
+    public function destroyCv(Request $request): UserResource
+    {
+        $user = $request->user();
+
+        if ($user->default_cv_path) {
+            Storage::disk('local')->delete($user->default_cv_path);
+            $user->update(['default_cv_path' => null]);
+        }
 
         return new UserResource($user->load('organizations'));
     }
@@ -87,6 +161,21 @@ class ProfileController extends Controller
             throw ValidationException::withMessages([
                 'current_password' => ['The only admin account cannot be deleted.'],
             ]);
+        }
+
+        foreach ($user->applications()->pluck('cv_path') as $cvPath) {
+            if ($cvPath && $cvPath !== 'cvs/demo-cv.pdf') {
+                Storage::disk('local')->delete($cvPath);
+                Storage::disk('public')->delete($cvPath);
+            }
+        }
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        if ($user->default_cv_path) {
+            Storage::disk('local')->delete($user->default_cv_path);
         }
 
         $user->tokens()->delete();

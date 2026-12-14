@@ -21,7 +21,7 @@ class ApplicationTest extends TestCase
 
     public function test_candidate_can_apply_with_a_cv(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $candidate = User::factory()->candidate()->create();
         $offer = Offer::factory()->create([
             'status' => OfferStatus::Published,
@@ -41,12 +41,12 @@ class ApplicationTest extends TestCase
             ->firstOrFail();
 
         $this->assertNotNull($application->cv_path);
-        Storage::disk('public')->assertExists($application->cv_path);
+        Storage::disk('local')->assertExists($application->cv_path);
     }
 
     public function test_candidate_cannot_apply_twice_to_the_same_offer(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $candidate = User::factory()->candidate()->create();
         $offer = Offer::factory()->create([
             'status' => OfferStatus::Published,
@@ -128,5 +128,52 @@ class ApplicationTest extends TestCase
         $offer = Offer::factory()->create();
 
         $this->postJson('/api/applications/'.$offer->id, [])->assertUnauthorized();
+    }
+
+    public function test_withdrawing_application_deletes_uploaded_cv_and_owner_can_download(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->candidate()->create();
+        $offer = Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        Sanctum::actingAs($candidate);
+
+        $created = $this->post('/api/applications/'.$offer->id, [
+            'cv' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $applicationId = $created->json('data.id');
+        $application = Application::findOrFail($applicationId);
+        $cvPath = $application->cv_path;
+
+        $this->get('/api/applications/'.$applicationId.'/cv')->assertOk();
+
+        $this->deleteJson('/api/applications/'.$applicationId)->assertNoContent();
+        Storage::disk('local')->assertMissing($cvPath);
+    }
+
+    public function test_candidate_can_apply_using_saved_profile_cv(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->candidate()->create();
+        $offer = Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        Sanctum::actingAs($candidate);
+
+        $this->post('/api/profile/cv', [
+            'cv' => UploadedFile::fake()->create('my-cv.pdf', 120, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.has_default_cv', true);
+
+        $this->postJson('/api/applications/'.$offer->id, [
+            'use_profile_cv' => true,
+            'cover_letter' => 'Applying with my saved profile CV.',
+        ])->assertCreated();
+
+        $application = Application::where('offer_id', $offer->id)->where('user_id', $candidate->id)->firstOrFail();
+        Storage::disk('local')->assertExists($application->cv_path);
     }
 }

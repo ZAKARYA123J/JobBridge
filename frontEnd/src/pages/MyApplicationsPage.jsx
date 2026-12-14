@@ -5,9 +5,11 @@ import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
 import { DashboardHeader } from '../components/dashboard/DashboardHeader'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageLoader } from '../components/ui/Spinner'
 import { Pagination } from '../components/ui/Pagination'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import {
   downloadApplicationCv,
   useApplications,
@@ -32,6 +34,7 @@ export function MyApplicationsPage() {
   const applicationsQuery = useApplications({ status, page })
   const withdraw = useWithdrawApplication()
   const [downloadingId, setDownloadingId] = useState(null)
+  const [confirmWithdrawApp, setConfirmWithdrawApp] = useState(null)
 
   const applications = applicationsQuery.data?.data || []
   const meta = applicationsQuery.data?.meta
@@ -47,11 +50,16 @@ export function MyApplicationsPage() {
     }
   }
 
-  async function handleWithdraw(application) {
-    if (!window.confirm(t('myApplications.withdrawConfirm'))) return
+  function handleWithdraw(application) {
+    setConfirmWithdrawApp(application)
+  }
+
+  async function confirmWithdraw() {
+    if (!confirmWithdrawApp) return
     try {
-      await withdraw.mutateAsync(application.id)
+      await withdraw.mutateAsync(confirmWithdrawApp.id)
       toast.success(t('myApplications.withdrawSuccess'))
+      setConfirmWithdrawApp(null)
     } catch {
       toast.error(t('myApplications.withdrawError'))
     }
@@ -71,6 +79,7 @@ export function MyApplicationsPage() {
           <button
             key={option.value}
             type="button"
+            aria-pressed={status === option.value}
             onClick={() => {
               setStatus(option.value)
               setPage(1)
@@ -90,6 +99,8 @@ export function MyApplicationsPage() {
       <div className="mt-6">
         {applicationsQuery.isLoading ? (
           <PageLoader />
+        ) : applicationsQuery.isError ? (
+          <QueryErrorState onRetry={() => applicationsQuery.refetch()} />
         ) : applications.length === 0 ? (
           <EmptyState
             icon={FileText}
@@ -199,6 +210,16 @@ export function MyApplicationsPage() {
           />
         ) : null}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmWithdrawApp)}
+        onClose={() => setConfirmWithdrawApp(null)}
+        onConfirm={confirmWithdraw}
+        title={t('myApplications.withdraw')}
+        description={t('myApplications.withdrawConfirm')}
+        confirmLabel={t('myApplications.withdraw')}
+        loading={withdraw.isPending}
+      />
     </div>
   )
 }

@@ -71,9 +71,8 @@ export function OfferFormPage() {
   const [initialized, setInitialized] = useState(false)
 
   const organizations = useMemo(() => {
-    const owned = user?.organizations || []
-    if (owned.length) return owned
-    return catalog?.organizations || []
+    if (user?.role === 'ADMIN') return catalog?.organizations || []
+    return user?.organizations || []
   }, [user, catalog])
 
   useEffect(() => {
@@ -135,12 +134,22 @@ export function OfferFormPage() {
   }
 
   function toggleSkill(skillId) {
-    setForm((current) => ({
-      ...current,
-      skills: current.skills.includes(skillId)
-        ? current.skills.filter((idValue) => idValue !== skillId)
-        : [...current.skills, skillId],
-    }))
+    setForm((current) => {
+      if (current.skills.includes(skillId)) {
+        return {
+          ...current,
+          skills: current.skills.filter((idValue) => idValue !== skillId),
+        }
+      }
+      if (current.skills.length >= 20) {
+        toast.error(t('offerForm.skillsMaxError'))
+        return current
+      }
+      return {
+        ...current,
+        skills: [...current.skills, skillId],
+      }
+    })
   }
 
   async function handleSubmit(event) {
@@ -156,6 +165,15 @@ export function OfferFormPage() {
     }
     if (form.pay_min && form.pay_max && Number(form.pay_min) > Number(form.pay_max)) {
       toast.error(t('offerForm.salaryError'))
+      return
+    }
+    if (form.type === 'TRAINING' && form.training.start_date && form.training.end_date && form.training.end_date < form.training.start_date) {
+      toast.error(t('offerForm.trainingDateError'))
+      return
+    }
+    const todayIso = new Date().toISOString().slice(0, 10)
+    if (!isEdit && form.expires_at && form.expires_at < todayIso) {
+      toast.error(t('offerForm.deadlinePastError'))
       return
     }
 
@@ -445,6 +463,7 @@ export function OfferFormPage() {
                   <button
                     key={skill.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleSkill(skill.id)}
                     className={cn(
                       'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition',

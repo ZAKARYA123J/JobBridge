@@ -4,6 +4,7 @@ export function countActiveFilters(filters) {
   if (filters.type) count += 1
   if (filters.city_id) count += 1
   if (filters.sector_id) count += 1
+  if (filters.organization_id) count += 1
   if (filters.contract_type) count += 1
   if (filters.work_mode) count += 1
   if (filters.experience) count += 1

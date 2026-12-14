@@ -60,4 +60,38 @@ class OrganizationTest extends TestCase
 
         $this->assertDatabaseMissing('organizations', ['name' => 'Forbidden Company']);
     }
+
+    public function test_organization_owner_can_update_details_and_manage_recruiter_members(): void
+    {
+        $owner = User::factory()->recruiter()->create();
+        $teammate = User::factory()->recruiter()->create(['email' => 'teammate@example.com']);
+        $candidate = User::factory()->candidate()->create(['email' => 'candidate@example.com']);
+        $organization = Organization::factory()->create(['name' => 'Old Co']);
+        $organization->users()->attach($owner, ['role' => OrganizationRole::Owner->value]);
+
+        Sanctum::actingAs($owner);
+
+        $this->putJson('/api/organizations/'.$organization->id, [
+            'name' => 'Updated Co',
+            'website' => 'https://updated.example.com',
+        ])->assertOk()->assertJsonPath('data.name', 'Updated Co');
+
+        $this->postJson('/api/organizations/'.$organization->id.'/members', [
+            'email' => $candidate->email,
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->postJson('/api/organizations/'.$organization->id.'/members', [
+            'email' => $teammate->email,
+        ])->assertCreated()->assertJsonPath('data.email', 'teammate@example.com');
+
+        $this->getJson('/api/organizations/'.$organization->id.'/members')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->deleteJson('/api/organizations/'.$organization->id.'/members/'.$owner->id)
+            ->assertUnprocessable();
+
+        $this->deleteJson('/api/organizations/'.$organization->id.'/members/'.$teammate->id)
+            ->assertNoContent();
+    }
 }

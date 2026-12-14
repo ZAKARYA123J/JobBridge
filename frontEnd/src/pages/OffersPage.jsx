@@ -14,7 +14,7 @@ import { countActiveFilters } from '../lib/filters'
 export function OffersPage({ presetType = '' }) {
   const { t } = useTranslation()
   const [showFilters, setShowFilters] = useState(false)
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { data: catalog } = useCatalog()
   const filters = useFilterStore((state) => state.filters)
   const setFilters = useFilterStore((state) => state.setFilters)
@@ -23,24 +23,31 @@ export function OffersPage({ presetType = '' }) {
   const offersQuery = useOffers(filters)
 
   useEffect(() => {
-    if (presetType && filters.type !== presetType) {
-      setFilters({ type: presetType })
+    if (presetType) {
+      if (filters.type !== presetType) setFilters({ type: presetType })
+    } else if (filters.type === 'TRAINING') {
+      setFilters({ type: '' })
     }
-  }, [presetType, filters.type, setFilters])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetType])
 
   useEffect(() => {
-    const fromUrl = {}
-    const q = searchParams.get('q')
-    const cityId = searchParams.get('city_id')
-    const sectorId = searchParams.get('sector_id')
-    const organizationId = searchParams.get('organization_id')
+    const q = searchParams.get('q') || ''
+    const cityId = searchParams.get('city_id') || ''
+    const sectorId = searchParams.get('sector_id') || ''
+    const organizationId = searchParams.get('organization_id') || ''
 
-    if (q) fromUrl.q = q
-    if (cityId) fromUrl.city_id = cityId
-    if (sectorId) fromUrl.sector_id = sectorId
-    if (organizationId) fromUrl.organization_id = organizationId
-
-    if (Object.keys(fromUrl).length) setFilters(fromUrl)
+    const hasAnyUrlFilter = Boolean(q || cityId || sectorId || organizationId)
+    if (hasAnyUrlFilter) {
+      setFilters({
+        ...(q ? { q } : {}),
+        ...(cityId ? { city_id: cityId } : {}),
+        ...(sectorId ? { sector_id: sectorId } : {}),
+        organization_id: organizationId,
+      })
+    } else if (filters.organization_id) {
+      setFilters({ organization_id: '' })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
@@ -48,6 +55,18 @@ export function OffersPage({ presetType = '' }) {
   const offers = offersQuery.data?.data || []
   const meta = offersQuery.data?.meta
   const activeCount = countActiveFilters(filters)
+  const selectedOrg = filters.organization_id
+    ? catalog?.organizations?.find((org) => String(org.id) === String(filters.organization_id))
+    : null
+
+  function clearOrganizationFilter() {
+    setFilters({ organization_id: '' })
+    if (searchParams.has('organization_id')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('organization_id')
+      setSearchParams(next, { replace: true })
+    }
+  }
 
   return (
     <div>
@@ -102,6 +121,15 @@ export function OffersPage({ presetType = '' }) {
                     t('offers.found', { count: meta?.total ?? 0 })
                   )}
                 </p>
+                {filters.organization_id ? (
+                  <button
+                    type="button"
+                    onClick={clearOrganizationFilter}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-100"
+                  >
+                    {selectedOrg?.name || t('offerFilters.organization')} ×
+                  </button>
+                ) : null}
               </div>
 
               <div className="flex items-center gap-2">
@@ -139,6 +167,15 @@ export function OffersPage({ presetType = '' }) {
               <EmptyState
                 title={t('offers.loadErrorTitle')}
                 description={t('offers.loadErrorDesc')}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => offersQuery.refetch()}
+                    className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+                  >
+                    {t('common.retry')}
+                  </button>
+                }
               />
             ) : offers.length === 0 ? (
               <EmptyState

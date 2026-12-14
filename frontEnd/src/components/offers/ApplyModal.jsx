@@ -4,30 +4,70 @@ import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '../ui/Modal'
 import { useApplyToOffer } from '../../hooks/useApplications'
+import { useAuthStore } from '../../stores/authStore'
 import { getErrorMessage } from '../../lib/api'
+
+const MAX_CV_BYTES = 4 * 1024 * 1024
+const ALLOWED_CV_EXTENSIONS = ['pdf', 'doc', 'docx']
+
+function isValidCvFile(file) {
+  if (!file) return false
+  const ext = file.name.split('.').pop()?.toLowerCase()
+  return ALLOWED_CV_EXTENSIONS.includes(ext) && file.size <= MAX_CV_BYTES
+}
 
 export function ApplyModal({ open, onClose, offer }) {
   const { t } = useTranslation()
+  const user = useAuthStore((state) => state.user)
+  const hasSavedCv = Boolean(user?.has_default_cv)
   const [coverLetter, setCoverLetter] = useState('')
   const [cv, setCv] = useState(null)
+  const [useProfileCv, setUseProfileCv] = useState(hasSavedCv)
   const apply = useApplyToOffer()
 
   function handleClose() {
     if (apply.isPending) return
     setCoverLetter('')
     setCv(null)
+    setUseProfileCv(hasSavedCv)
     onClose()
+  }
+
+  function handleFileChange(event) {
+    const file = event.target.files?.[0] || null
+    if (!file) {
+      setCv(null)
+      return
+    }
+    const ext = file.name.split('.').pop()?.toLowerCase()
+    if (!ALLOWED_CV_EXTENSIONS.includes(ext)) {
+      toast.error(t('apply.invalidFileType'))
+      event.target.value = ''
+      return
+    }
+    if (file.size > MAX_CV_BYTES) {
+      toast.error(t('apply.fileTooLarge'))
+      event.target.value = ''
+      return
+    }
+    setCv(file)
+    setUseProfileCv(false)
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (!cv) {
+    if (!useProfileCv && !isValidCvFile(cv)) {
       toast.error(t('apply.noCv'))
       return
     }
 
     try {
-      await apply.mutateAsync({ offerId: offer.id, coverLetter, cv })
+      await apply.mutateAsync({
+        offerId: offer.id,
+        coverLetter,
+        cv: useProfileCv ? null : cv,
+        useProfileCv,
+      })
       toast.success(t('apply.success'))
       handleClose()
     } catch (error) {
@@ -43,36 +83,55 @@ export function ApplyModal({ open, onClose, offer }) {
       description={t('apply.description')}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="apply-cv" className="field-label">
-            {t('apply.cv')} <span className="text-rose-500">*</span>
-          </label>
-          <label
-            htmlFor="apply-cv"
-            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-brand-300 hover:bg-brand-50/50"
-          >
-            {cv ? (
-              <>
-                <FileText className="h-7 w-7 text-brand-600" />
-                <span className="text-sm font-medium text-slate-800">{cv.name}</span>
-                <span className="text-xs text-slate-500">{t('apply.chooseDifferent')}</span>
-              </>
-            ) : (
-              <>
-                <UploadCloud className="h-7 w-7 text-slate-400" />
-                <span className="text-sm font-medium text-slate-700">{t('apply.upload')}</span>
-                <span className="text-xs text-slate-500">{t('apply.fileHint')}</span>
-              </>
-            )}
-            <input
-              id="apply-cv"
-              type="file"
-              accept=".pdf,.doc,.docx,application/pdf"
-              className="sr-only"
-              onChange={(event) => setCv(event.target.files?.[0] || null)}
-            />
-          </label>
-        </div>
+        {hasSavedCv ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
+              <input
+                type="checkbox"
+                checked={useProfileCv}
+                onChange={(event) => {
+                  setUseProfileCv(event.target.checked)
+                  if (event.target.checked) setCv(null)
+                }}
+                className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              />
+              {t('apply.useSavedCv')}
+            </label>
+          </div>
+        ) : null}
+
+        {!useProfileCv ? (
+          <div>
+            <label htmlFor="apply-cv" className="field-label">
+              {t('apply.cv')} <span className="text-rose-500">*</span>
+            </label>
+            <label
+              htmlFor="apply-cv"
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition hover:border-brand-300 hover:bg-brand-50/50"
+            >
+              {cv ? (
+                <>
+                  <FileText className="h-7 w-7 text-brand-600" />
+                  <span className="text-sm font-medium text-slate-800">{cv.name}</span>
+                  <span className="text-xs text-slate-500">{t('apply.chooseDifferent')}</span>
+                </>
+              ) : (
+                <>
+                  <UploadCloud className="h-7 w-7 text-slate-400" />
+                  <span className="text-sm font-medium text-slate-700">{t('apply.upload')}</span>
+                  <span className="text-xs text-slate-500">{t('apply.fileHint')}</span>
+                </>
+              )}
+              <input
+                id="apply-cv"
+                type="file"
+                accept=".pdf,.doc,.docx,application/pdf"
+                className="sr-only"
+                onChange={handleFileChange}
+              />
+            </label>
+          </div>
+        ) : null}
 
         <div>
           <label htmlFor="apply-cover-letter" className="field-label">

@@ -15,6 +15,7 @@ import { StatCard } from '../components/dashboard/StatCard'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
 import { PageLoader } from '../components/ui/Spinner'
 import { EmptyState } from '../components/ui/EmptyState'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAuthStore } from '../stores/authStore'
 import { formatDate, initials } from '../lib/format'
@@ -25,9 +26,16 @@ const pipelineOrder = ['PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECT
 export function CandidateDashboardPage() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
-  const { data, isLoading } = useDashboard()
+  const { data, isLoading, isError, refetch } = useDashboard()
 
   if (isLoading) return <PageLoader />
+  if (isError) {
+    return (
+      <div className="container-page py-8">
+        <QueryErrorState onRetry={refetch} />
+      </div>
+    )
+  }
 
   const stats = data?.stats || {}
   const applications = data?.recent_applications || []

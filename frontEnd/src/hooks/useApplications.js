@@ -22,10 +22,14 @@ export function useApplyToOffer() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ offerId, coverLetter, cv }) => {
+    mutationFn: async ({ offerId, coverLetter, cv, useProfileCv }) => {
       const formData = new FormData()
       if (coverLetter) formData.append('cover_letter', coverLetter)
-      formData.append('cv', cv)
+      if (useProfileCv) {
+        formData.append('use_profile_cv', '1')
+      } else if (cv) {
+        formData.append('cv', cv)
+      }
 
       const { data } = await api.post(`/applications/${offerId}`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },

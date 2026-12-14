@@ -16,6 +16,7 @@ import { DonutChart } from '../components/dashboard/DonutChart'
 import { LineChart } from '../components/dashboard/LineChart'
 import { StatCard } from '../components/dashboard/StatCard'
 import { Badge } from '../components/ui/Badge'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
 import { useAdminDashboard } from '../hooks/useAdmin'
 import { useAuthStore } from '../stores/authStore'
@@ -46,9 +47,16 @@ const applicationStatusColors = {
 export function AdminDashboardPage() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
-  const { data, isLoading } = useAdminDashboard()
+  const { data, isLoading, isError, refetch } = useAdminDashboard()
 
   if (isLoading) return <PageLoader />
+  if (isError) {
+    return (
+      <div className="container-page py-8">
+        <QueryErrorState onRetry={refetch} />
+      </div>
+    )
+  }
 
   const users = data?.users || {}
   const offers = data?.offers || {}

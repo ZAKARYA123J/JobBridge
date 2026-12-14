@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -119,6 +120,21 @@ class AdminUserController extends Controller
             throw ValidationException::withMessages([
                 'user' => ['The only admin account cannot be deleted.'],
             ]);
+        }
+
+        foreach ($user->applications()->pluck('cv_path') as $cvPath) {
+            if ($cvPath && $cvPath !== 'cvs/demo-cv.pdf') {
+                Storage::disk('local')->delete($cvPath);
+                Storage::disk('public')->delete($cvPath);
+            }
+        }
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        if ($user->default_cv_path) {
+            Storage::disk('local')->delete($user->default_cv_path);
         }
 
         $user->tokens()->delete();

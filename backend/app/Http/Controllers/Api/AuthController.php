@@ -9,6 +9,8 @@ use App\Models\Organization;
 use App\Models\User;
 use App\OrganizationRole;
 use App\UserRole;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,6 +39,8 @@ class AuthController extends Controller
 
             $organization->users()->attach($user, ['role' => OrganizationRole::Owner->value]);
         }
+
+        event(new Registered($user));
 
         return (new UserResource($user->load('organizations')))
             ->additional(['token' => $user->createToken('jobbridge-api')->plainTextToken])
@@ -74,5 +78,34 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()?->delete();
 
         return response()->noContent();
+    }
+
+    public function sendVerificationNotification(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['status' => 'already-verified']);
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['status' => 'verification-link-sent']);
+    }
+
+    public function verifyEmail(Request $request, string $id, string $hash): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403, 'Invalid verification link.');
+
+        if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
+            event(new Verified($user));
+        }
+
+        return response()->json([
+            'status' => 'verified',
+            'data' => new UserResource($user->load('organizations')),
+        ]);
     }
 }

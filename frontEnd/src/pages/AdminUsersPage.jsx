@@ -13,9 +13,11 @@ import {
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../components/ui/Badge'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Modal } from '../components/ui/Modal'
 import { Pagination } from '../components/ui/Pagination'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
 import {
   useAdminUsers,
@@ -47,6 +49,7 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(1)
   const [formOpen, setFormOpen] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState(null)
   const searchTimeout = useRef(null)
 
   const usersQuery = useAdminUsers({ search: debouncedSearch, role, page })
@@ -103,13 +106,17 @@ export function AdminUsersPage() {
     }
   }
 
-  async function handleDelete(member) {
-    if (!window.confirm(t('adminUsers.deleteConfirm', { name: member.name }))) return
+  function handleDelete(member) {
+    setConfirmDeleteUser(member)
+  }
 
+  async function confirmDelete() {
+    if (!confirmDeleteUser) return
     try {
-      await deleteUser.mutateAsync(member.id)
+      await deleteUser.mutateAsync(confirmDeleteUser.id)
       toast.success(t('adminUsers.deleted'))
       if (users.length === 1 && page > 1) setPage(page - 1)
+      setConfirmDeleteUser(null)
     } catch (error) {
       toast.error(getErrorMessage(error, t('adminUsers.deleteError')))
     }
@@ -145,6 +152,7 @@ export function AdminUsersPage() {
             <button
               key={option || 'ALL'}
               type="button"
+              aria-pressed={role === option}
               onClick={() => handleRoleChange(option)}
               className={cn(
                 'rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
@@ -162,6 +170,7 @@ export function AdminUsersPage() {
           <input
             type="search"
             value={search}
+            aria-label={t('adminUsers.searchPlaceholder')}
             onChange={(event) => handleSearchChange(event.target.value)}
             placeholder={t('adminUsers.searchPlaceholder')}
             className="field-input pl-9"
@@ -172,6 +181,8 @@ export function AdminUsersPage() {
       <div className="mt-5">
         {usersQuery.isLoading ? (
           <PageLoader />
+        ) : usersQuery.isError ? (
+          <QueryErrorState onRetry={() => usersQuery.refetch()} />
         ) : users.length === 0 ? (
           <EmptyState
             icon={UserRound}
@@ -278,6 +289,16 @@ export function AdminUsersPage() {
         saving={createUser.isPending || updateUser.isPending}
         onClose={closeForm}
         onSubmit={handleSave}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteUser)}
+        onClose={() => setConfirmDeleteUser(null)}
+        onConfirm={confirmDelete}
+        title={t('common.confirmDelete')}
+        description={t('adminUsers.deleteConfirm', { name: confirmDeleteUser?.name || '' })}
+        confirmLabel={t('adminUsers.deleteUser')}
+        loading={deleteUser.isPending}
       />
     </div>
   )
@@ -436,6 +457,7 @@ function UserFormModal({ open, user, currentUserId, saving, onClose, onSubmit })
             <input
               id="admin-user-password"
               type="password"
+              minLength={8}
               className="field-input"
               value={form.password}
               onChange={(event) => updateField('password', event.target.value)}

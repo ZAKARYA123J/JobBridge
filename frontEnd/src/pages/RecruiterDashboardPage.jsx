@@ -14,6 +14,7 @@ import { DashboardHeader } from '../components/dashboard/DashboardHeader'
 import { StatCard } from '../components/dashboard/StatCard'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
 import { Badge } from '../components/ui/Badge'
+import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAuthStore } from '../stores/authStore'
@@ -23,9 +24,16 @@ import { enumLabel, statusLabel } from '../lib/enums'
 export function RecruiterDashboardPage() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
-  const { data, isLoading } = useDashboard()
+  const { data, isLoading, isError, refetch } = useDashboard()
 
   if (isLoading) return <PageLoader />
+  if (isError) {
+    return (
+      <div className="container-page py-8">
+        <QueryErrorState onRetry={refetch} />
+      </div>
+    )
+  }
 
   const stats = data?.stats || {}
   const recentApplications = data?.recent_applications || []
