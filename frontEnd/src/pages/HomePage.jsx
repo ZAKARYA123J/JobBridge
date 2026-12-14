@@ -17,7 +17,7 @@ import { OfferCard } from '../components/offers/OfferCard'
 import { Spinner } from '../components/ui/Spinner'
 import { useCatalog } from '../hooks/useCatalog'
 import { useOffers } from '../hooks/useOffers'
-
+import heroIllustration from '../assets/Illustration.png'
 export function HomePage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -39,91 +39,96 @@ export function HomePage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-slate-950">
+     <section className="bg-slate-50">
+  <div className="container-page py-14 sm:py-20">
+    <div className="grid items-center gap-10 lg:grid-cols-2">
+      {/* Left: text + search */}
+      <div>
+        <h1 className="text-4xl font-medium leading-[1.15] tracking-tight text-slate-900 sm:text-5xl">
+          {t('home.heroTitlePrefix')}{' '}
+          <span className="text-brand-600">{t('home.heroTitleHighlight')}</span>
+        </h1>
+        <p className="mt-5 max-w-md text-sm leading-6 text-slate-500">
+          {t('home.heroSubtitle')}
+        </p>
+
+        <form onSubmit={handleSearch} className="mt-8 max-w-xl">
+          <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-2 shadow-sm sm:flex-row sm:items-center sm:gap-0">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-600" />
+              <input
+                type="search"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder={t('home.searchPlaceholder')}
+                aria-label={t('home.searchAria')}
+                className="w-full bg-transparent py-3 pl-11 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+              />
+            </div>
+
+            <div className="hidden h-8 w-px bg-slate-200 sm:block" />
+
+            <div className="relative sm:w-48">
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-600" />
+              <select
+                value={cityId}
+                onChange={(e) => setCityId(e.target.value)}
+                aria-label={t('home.cityAria')}
+                className="w-full appearance-none bg-transparent py-3 pl-11 pr-3 text-sm text-slate-600 outline-none"
+              >
+                <option value="">{t('home.allCities')}</option>
+                {catalog?.cities?.map((city) => (
+                  <option key={city.id} value={city.id}>{city.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="rounded-md bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-700"
+            >
+              {t('home.searchButton')}
+            </button>
+          </div>
+        </form>
+
+        <p className="mt-4 text-xs text-slate-500">
+          {t('home.popular')}{' '}
+          {popularTerms.map((term, i) => (
+            <span key={term}>
+              <button
+                type="button"
+                onClick={() => navigate(`/jobs?q=${encodeURIComponent(term)}`)}
+                className="text-slate-700 hover:text-brand-600"
+              >
+                {term}
+              </button>
+              {i < popularTerms.length - 1 ? ', ' : ''}
+            </span>
+          ))}
+        </p>
+      </div>
+
+      {/* Right: illustration */}
+      <div className="hidden justify-end lg:flex">
         <img
-          src={heroBackground}
+          src={heroIllustration}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="w-full max-w-[560px] object-contain"
         />
-        <div className="absolute inset-0 bg-slate-950/70" />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/20 to-slate-950/80" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(59,102,255,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.2),transparent_50%)]" />
-        <div className="container-page relative py-20 sm:py-28">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-brand-100 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
-              {t('home.heroBadge')}
-            </span>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              {t('home.heroTitlePrefix')} <span className="text-brand-300">{t('home.heroTitleHighlight')}</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-              {t('home.heroSubtitle')}
-            </p>
+      </div>
+    </div>
 
-            <form onSubmit={handleSearch} className="mx-auto mt-8 max-w-2xl">
-              <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-brand-950/40 sm:flex-row">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    value={keyword}
-                    onChange={(event) => setKeyword(event.target.value)}
-                    placeholder={t('home.searchPlaceholder')}
-                    aria-label={t('home.searchAria')}
-                    className="w-full rounded-xl border-0 bg-transparent py-3 pl-11 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                  />
-                </div>
-                <div className="relative sm:w-48">
-                  <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <select
-                    value={cityId}
-                    onChange={(event) => setCityId(event.target.value)}
-                    aria-label={t('home.cityAria')}
-                    className="w-full appearance-none rounded-xl border-0 bg-transparent py-3 pl-10 pr-8 text-sm text-slate-700 outline-none"
-                  >
-                    <option value="">{t('home.allCities')}</option>
-                    {catalog?.cities?.map((city) => (
-                      <option key={city.id} value={city.id}>
-                        {city.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-700"
-                >
-                  {t('home.searchButton')}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
-              <span>{t('home.popular')}</span>
-              {popularTerms.map((term) => (
-                <button
-                  key={term}
-                  type="button"
-                  onClick={() => navigate(`/jobs?q=${encodeURIComponent(term)}`)}
-                  className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/10"
-                >
-                  {term}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <dl className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
-            <HeroStat icon={Briefcase} value={jobsQuery.data?.meta?.total ?? '—'} label={t('home.statLiveJobs')} />
-            <HeroStat icon={GraduationCap} value={trainingsQuery.data?.meta?.total ?? '—'} label={t('home.statTrainings')} />
-            <HeroStat icon={Building2} value={catalog?.organizations?.length ?? '—'} label={t('home.statCompanies')} />
-            <HeroStat icon={Users} value="1k+" label={t('home.statCandidates')} />
-          </dl>
-        </div>
-      </section>
+    {/* Stats */}
+    <dl className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <HeroStat icon={Briefcase} value={jobsQuery.data?.meta?.total ?? '—'} label={t('home.statLiveJobs')} />
+      <HeroStat icon={GraduationCap} value={trainingsQuery.data?.meta?.total ?? '—'} label={t('home.statTrainings')} />
+      <HeroStat icon={Building2} value={catalog?.organizations?.length ?? '—'} label={t('home.statCompanies')} />
+      <HeroStat icon={Users} value="1k+" label={t('home.statCandidates')} />
+    </dl>
+  </div>
+</section>
 
       <section className="container-page py-16">
         <SectionHeading
@@ -246,10 +251,14 @@ export function HomePage() {
 
 function HeroStat({ icon: Icon, value, label }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur">
-      <Icon className="mx-auto h-4 w-4 text-brand-300" />
-      <dd className="mt-1 text-xl font-bold text-white">{value}</dd>
-      <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
+    <div className="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm transition hover:shadow-md">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-600">
+        <Icon className="h-6 w-6" />
+      </span>
+      <div>
+        <dd className="text-lg font-medium text-slate-900">{value}</dd>
+        <dt className="text-sm text-slate-500">{label}</dt>
+      </div>
     </div>
   )
 }
