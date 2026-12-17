@@ -1,0 +1,59 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  video-server:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: "8080"
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      JWT_PUBLIC_KEY_PATH: /app/keys/public.pem
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keys:/app/keys:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  coturn:
+    image: coturn/coturn:latest
+    restart: unless-stopped
+    command:
+      - "--no-cli"
+      - "--listening-port=3478"
+      - "--min-port=49160"
+      - "--max-port=49200"
+      - "--realm=${TURN_REALM:-jobbridge.local}"
+      - "--use-auth-secret"
+      - "--static-auth-secret=${TURN_SHARED_SECRET:-change-me}"
+      - "--fingerprint"
+      - "--no-loopback-peers"
+      - "--no-multicast-peers"
+    ports:
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "49160-49200:49160-49200/udp"
+    # In production, run Coturn with host networking or expose the relay range
+    # directly on the public interface; see coturn/turnserver.conf.example.
+
+volumes:
+  redis-data:

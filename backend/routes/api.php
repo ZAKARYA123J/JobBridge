@@ -11,11 +11,15 @@ use App\Http\Controllers\Api\BroadcastingController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\InterviewController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SavedOfferController;
+use App\Http\Controllers\Api\SavedSearchController;
+use App\Http\Controllers\Api\VideoEventController;
+use App\Http\Controllers\Api\VideoInterviewController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use Illuminate\Http\Request;
@@ -35,7 +39,11 @@ Route::get('/organizations', [OrganizationController::class, 'index']);
 Route::get('/organizations/{organization}', [OrganizationController::class, 'show']);
 
 Route::get('/offers', [OfferController::class, 'index']);
+Route::get('/offers/recommended', [OfferController::class, 'recommended']);
+Route::get('/offers/{offer}/similar', [OfferController::class, 'similar']);
 Route::get('/offers/{offer}', [OfferController::class, 'show']);
+
+Route::post('/internal/video-events', [VideoEventController::class, 'handle'])->name('internal.video-events');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/user', fn (Request $request) => $request->user());
@@ -52,14 +60,20 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/profile/cv', [ProfileController::class, 'updateCv']);
     Route::get('/profile/cv', [ProfileController::class, 'downloadCv']);
     Route::delete('/profile/cv', [ProfileController::class, 'destroyCv']);
+    Route::get('/profile/cvs', [ProfileController::class, 'show']);
+    Route::post('/profile/cvs', [ProfileController::class, 'storeCv']);
+    Route::put('/profile/cvs/{cv}/default', [ProfileController::class, 'setDefaultCv']);
+    Route::delete('/profile/cvs/{cv}', [ProfileController::class, 'destroyCvRecord']);
     Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
     Route::delete('/profile', [ProfileController::class, 'destroy']);
 
     Route::post('/organizations', [OrganizationController::class, 'store']);
-    Route::put('/organizations/{organization}', [OrganizationController::class, 'update']);
+    Route::match(['put', 'post'], '/organizations/{organization}', [OrganizationController::class, 'update']);
     Route::get('/organizations/{organization}/members', [OrganizationController::class, 'members']);
     Route::post('/organizations/{organization}/members', [OrganizationController::class, 'addMember']);
     Route::delete('/organizations/{organization}/members/{user}', [OrganizationController::class, 'removeMember']);
+    Route::post('/organizations/{organization}/follow', [OrganizationController::class, 'follow']);
+    Route::delete('/organizations/{organization}/follow', [OrganizationController::class, 'unfollow']);
 
     Route::post('/offers', [OfferController::class, 'store']);
     Route::put('/offers/{offer}', [OfferController::class, 'update']);
@@ -71,11 +85,30 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::delete('/saved-offers/{offer}', [SavedOfferController::class, 'destroy']);
 
     Route::get('/applications', [ApplicationController::class, 'index']);
+    Route::get('/applications/export', [ApplicationController::class, 'export']);
+    Route::get('/applications/compare', [ApplicationController::class, 'compare']);
     Route::post('/applications/{offer}', [ApplicationController::class, 'store']);
     Route::get('/applications/{application}', [ApplicationController::class, 'show']);
     Route::put('/applications/{application}', [ApplicationController::class, 'update']);
     Route::delete('/applications/{application}', [ApplicationController::class, 'destroy']);
+    Route::post('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw']);
+    Route::post('/applications/{application}/notes', [ApplicationController::class, 'storeNote']);
     Route::get('/applications/{application}/cv', [ApplicationController::class, 'cv'])->name('applications.cv');
+    Route::get('/applications/{application}/video', [ApplicationController::class, 'video'])->name('applications.video');
+
+    Route::get('/interviews', [InterviewController::class, 'index']);
+    Route::get('/interviews/{interview}', [InterviewController::class, 'show']);
+    Route::post('/interviews/{interview}/video-token', [VideoInterviewController::class, 'token'])->name('interviews.video-token');
+    Route::post('/applications/{application}/interviews', [InterviewController::class, 'store']);
+    Route::put('/interviews/{interview}', [InterviewController::class, 'update']);
+    Route::post('/interviews/{interview}/cancel', [InterviewController::class, 'cancel']);
+    Route::post('/interviews/{interview}/respond', [InterviewController::class, 'respond']);
+    Route::delete('/interviews/{interview}', [InterviewController::class, 'destroy']);
+
+    Route::get('/saved-searches', [SavedSearchController::class, 'index']);
+    Route::post('/saved-searches', [SavedSearchController::class, 'store']);
+    Route::put('/saved-searches/{savedSearch}', [SavedSearchController::class, 'update']);
+    Route::delete('/saved-searches/{savedSearch}', [SavedSearchController::class, 'destroy']);
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

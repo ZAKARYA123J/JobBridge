@@ -7,8 +7,11 @@ enum ApplicationStatus: string
     case Pending = 'PENDING';
     case Reviewed = 'REVIEWED';
     case Shortlisted = 'SHORTLISTED';
+    case InterviewScheduled = 'INTERVIEW_SCHEDULED';
+    case OfferSent = 'OFFER_SENT';
     case Accepted = 'ACCEPTED';
     case Rejected = 'REJECTED';
+    case Withdrawn = 'WITHDRAWN';
 
     public function label(): string
     {
@@ -16,8 +19,11 @@ enum ApplicationStatus: string
             self::Pending => 'Pending',
             self::Reviewed => 'Reviewed',
             self::Shortlisted => 'Shortlisted',
+            self::InterviewScheduled => 'Interview scheduled',
+            self::OfferSent => 'Offer sent',
             self::Accepted => 'Accepted',
             self::Rejected => 'Rejected',
+            self::Withdrawn => 'Withdrawn',
         };
     }
 

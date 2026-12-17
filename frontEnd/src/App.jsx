@@ -7,8 +7,10 @@ import { CandidateSetupPage } from './pages/CandidateSetupPage'
 import { CandidateVideoRecordingPage } from './pages/CandidateVideoRecordingPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { CompaniesPage } from './pages/CompaniesPage'
+import { CompanyDetailPage } from './pages/CompanyDetailPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
+import { InterviewsPage } from './pages/InterviewsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { MyApplicationsPage } from './pages/MyApplicationsPage'
@@ -22,6 +24,7 @@ import { RecruiterApplicationsPage } from './pages/RecruiterApplicationsPage'
 import { RecruiterOffersPage } from './pages/RecruiterOffersPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { SavedOffersPage } from './pages/SavedOffersPage'
+import { VideoInterviewPage } from './pages/VideoInterviewPage'
 import { queryClient } from './lib/queryClient'
 
 export default function App() {
@@ -31,6 +34,12 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<CandidateProfileGuard />}>
+              <Route path="/interviews/:id/call" element={<VideoInterviewPage />} />
+            </Route>
+          </Route>
 
           <Route element={<AppLayout />}>
             <Route
@@ -44,6 +53,7 @@ export default function App() {
             <Route path="jobs" element={<OffersPage />} />
             <Route path="internships" element={<OffersPage presetType="INTERNSHIP" />} />
             <Route path="companies" element={<CompaniesPage />} />
+            <Route path="companies/:id" element={<CompanyDetailPage />} />
             <Route path="offers/:id" element={<OfferDetailPage />} />
 
             <Route element={<ProtectedRoute />}>
@@ -55,6 +65,7 @@ export default function App() {
                 <Route path="messages" element={<MessagesPage />} />
                 <Route path="messages/:conversationId" element={<MessagesPage />} />
                 <Route path="profile" element={<ProfilePage />} />
+                <Route path="interviews" element={<InterviewsPage />} />
 
                 <Route element={<ProtectedRoute roles={['CANDIDATE']} />}>
                   <Route path="applications" element={<MyApplicationsPage />} />

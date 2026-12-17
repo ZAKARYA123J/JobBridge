@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\ContractType;
+use App\EducationLevel;
 use App\ExperienceLevel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOfferRequest;
 use App\Http\Requests\UpdateOfferRequest;
 use App\Http\Resources\OfferResource;
+use App\InternshipCategory;
 use App\Models\Offer;
 use App\Models\User;
 use App\OfferStatus;
 use App\OfferType;
 use App\PayPeriod;
+use App\Services\OfferAlertService;
 use App\UserRole;
 use App\WorkMode;
 use Illuminate\Http\JsonResponse;
@@ -42,12 +45,24 @@ class OfferController extends Controller
             'city_id' => ['nullable', 'integer'],
             'sector_id' => ['nullable', 'integer'],
             'organization_id' => ['nullable', 'integer'],
+            'region' => ['nullable', 'string', 'max:255'],
             'contract_type' => ['nullable', Rule::enum(ContractType::class)],
             'work_mode' => ['nullable', Rule::enum(WorkMode::class)],
             'experience' => ['nullable', Rule::enum(ExperienceLevel::class)],
             'pay_period' => ['nullable', Rule::enum(PayPeriod::class)],
+            'internship_category' => ['nullable', Rule::enum(InternshipCategory::class)],
+            'education_level' => ['nullable', Rule::enum(EducationLevel::class)],
+            'duration_max' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'duration_min' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'start_date_from' => ['nullable', 'date'],
+            'start_date_to' => ['nullable', 'date'],
+            'is_paid' => ['nullable', 'boolean'],
+            'expires_after' => ['nullable', 'date'],
+            'expires_before' => ['nullable', 'date'],
             'skills' => ['nullable', 'array'],
             'skills.*' => ['integer'],
+            'ids' => ['nullable', 'array'],
+            'ids.*' => ['integer'],
             'min_salary' => ['nullable', 'numeric', 'min:0'],
             'mine' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORT_OPTIONS))],
@@ -85,14 +100,45 @@ class OfferController extends Controller
             });
         }
 
-        foreach (['type', 'status', 'city_id', 'sector_id', 'organization_id', 'contract_type', 'work_mode', 'experience', 'pay_period'] as $field) {
+        foreach (['type', 'status', 'city_id', 'sector_id', 'organization_id', 'contract_type', 'work_mode', 'experience', 'pay_period', 'internship_category', 'education_level'] as $field) {
             if (isset($filters[$field])) {
                 $query->where($field, $filters[$field]);
             }
         }
 
+        if (! empty($filters['region'])) {
+            $region = $filters['region'];
+            $query->whereHas('organization', fn ($orgQuery) => $orgQuery->where('region', 'like', '%'.$region.'%'));
+        }
+
+        if (isset($filters['duration_min'])) {
+            $query->where('duration_months', '>=', $filters['duration_min']);
+        }
+        if (isset($filters['duration_max'])) {
+            $query->where('duration_months', '<=', $filters['duration_max']);
+        }
+        if (isset($filters['start_date_from'])) {
+            $query->whereDate('start_date', '>=', $filters['start_date_from']);
+        }
+        if (isset($filters['start_date_to'])) {
+            $query->whereDate('start_date', '<=', $filters['start_date_to']);
+        }
+        if ($request->has('is_paid') && $request->input('is_paid') !== '') {
+            $query->where('is_paid', $request->boolean('is_paid'));
+        }
+        if (isset($filters['expires_after'])) {
+            $query->whereNotNull('expires_at')->where('expires_at', '>=', $filters['expires_after']);
+        }
+        if (isset($filters['expires_before'])) {
+            $query->whereNotNull('expires_at')->where('expires_at', '<=', $filters['expires_before']);
+        }
+
         if (! empty($filters['skills'])) {
             $query->whereHas('skills', fn ($query) => $query->whereIn('skills.id', $filters['skills']));
+        }
+
+        if (! empty($filters['ids'])) {
+            $query->whereIn('id', $filters['ids']);
         }
 
         if (isset($filters['min_salary'])) {
@@ -114,6 +160,82 @@ class OfferController extends Controller
         return OfferResource::collection($offers)->response();
     }
 
+    public function recommended(Request $request): JsonResponse
+    {
+        $user = $request->user('sanctum');
+        $limit = min(max($request->integer('limit', 6), 1), 12);
+        $organizationIds = $user?->organizations()->pluck('organizations.id')->all() ?? [];
+
+        $query = Offer::query()
+            ->visible()
+            ->with(['organization', 'city', 'sector', 'skills'])
+            ->withCount('applications');
+
+        if (! $user || $user->role === UserRole::Candidate) {
+            $query->published()->notExpired();
+        } else {
+            $query->where(function ($query) use ($organizationIds): void {
+                $query->published()->notExpired()->orWhereIn('organization_id', $organizationIds);
+            });
+        }
+
+        $type = $request->query('type');
+        if (in_array($type, OfferType::selectableValues(), true)) {
+            $query->where('type', $type);
+        } elseif ($user?->role === UserRole::Candidate) {
+            $query->where('type', OfferType::Internship);
+        }
+
+        if ($user?->role === UserRole::Candidate) {
+            $skills = $user->technical_skills ?? [];
+            $category = $user->desired_internship_type;
+            if ($category) {
+                $query->orderByRaw('case when internship_category = ? then 0 else 1 end', [$category]);
+            }
+            if ($skills !== []) {
+                $query->where(function ($query) use ($skills): void {
+                    $query->whereHas('skills', function ($query) use ($skills): void {
+                        $query->whereIn('name', $skills);
+                    })->orWhereHas('organization', fn ($q) => $q->where('name', 'like', '%'.($skills[0] ?? '').'%'));
+                });
+            }
+            if ($user->location) {
+                $query->orderByRaw('case when city_id in (select id from cities where name_fr like ?) then 0 else 1 end', ['%'.$user->location.'%']);
+            }
+        }
+
+        $query->orderByDesc('published_at')->orderByDesc('created_at');
+
+        if ($user) {
+            $query->withExists([
+                'savedByUsers as is_saved' => fn ($query) => $query->where('user_id', $user->id),
+                'applications as has_applied' => fn ($query) => $query->where('user_id', $user->id),
+            ]);
+        }
+
+        return OfferResource::collection($query->limit($limit)->get())->response();
+    }
+
+    public function similar(Offer $offer): JsonResponse
+    {
+        $query = Offer::query()
+            ->visible()
+            ->published()
+            ->notExpired()
+            ->with(['organization', 'city', 'sector', 'skills'])
+            ->whereKeyNot($offer->getKey())
+            ->where(function ($query) use ($offer): void {
+                $query->where('type', $offer->type)
+                    ->orWhere('sector_id', $offer->sector_id)
+                    ->orWhere('city_id', $offer->city_id);
+            })
+            ->orderByRaw('case when sector_id = ? then 0 else 1 end', [$offer->sector_id])
+            ->latest('published_at')
+            ->limit(4);
+
+        return OfferResource::collection($query->get())->response();
+    }
+
     public function show(Request $request, Offer $offer): OfferResource
     {
         abort_if($offer->type === OfferType::Training, 404);
@@ -130,7 +252,7 @@ class OfferController extends Controller
         return new OfferResource($this->loadRelations($offer, $user));
     }
 
-    public function store(StoreOfferRequest $request): JsonResponse
+    public function store(StoreOfferRequest $request, OfferAlertService $alerts): JsonResponse
     {
         Gate::authorize('create', Offer::class);
 
@@ -160,12 +282,16 @@ class OfferController extends Controller
             return $offer;
         });
 
+        if ($offer->status === OfferStatus::Published) {
+            $alerts->notifyPublished($offer);
+        }
+
         return (new OfferResource($this->loadRelations($offer, $request->user())))
             ->response()
             ->setStatusCode(201);
     }
 
-    public function update(UpdateOfferRequest $request, Offer $offer): OfferResource
+    public function update(UpdateOfferRequest $request, Offer $offer, OfferAlertService $alerts): OfferResource
     {
         Gate::authorize('update', $offer);
 
@@ -173,6 +299,8 @@ class OfferController extends Controller
         $skills = $data['skills'] ?? null;
         $training = $data['training'] ?? null;
         unset($data['skills'], $data['training']);
+
+        $previousStatus = $offer->status;
 
         if (isset($data['title']) && $data['title'] !== $offer->title) {
             $data['slug'] = Offer::generateSlug($data['title']);
@@ -198,7 +326,12 @@ class OfferController extends Controller
             }
         });
 
-        return new OfferResource($this->loadRelations($offer->refresh(), $request->user()));
+        $offer->refresh();
+        if ($offer->status === OfferStatus::Published && $previousStatus !== OfferStatus::Published) {
+            $alerts->notifyPublished($offer);
+        }
+
+        return new OfferResource($this->loadRelations($offer, $request->user()));
     }
 
     public function destroy(Offer $offer): Response
@@ -210,7 +343,7 @@ class OfferController extends Controller
         return response()->noContent();
     }
 
-    public function updateStatus(Request $request, Offer $offer): OfferResource
+    public function updateStatus(Request $request, Offer $offer, OfferAlertService $alerts): OfferResource
     {
         Gate::authorize('updateStatus', $offer);
 
@@ -218,12 +351,18 @@ class OfferController extends Controller
             'status' => ['required', Rule::enum(OfferStatus::class)],
         ])['status']);
 
+        $previousStatus = $offer->status;
         $data = ['status' => $status];
         if ($status === OfferStatus::Published && $offer->published_at === null) {
             $data['published_at'] = now();
         }
 
         $offer->update($data);
+        $offer->refresh();
+
+        if ($offer->status === OfferStatus::Published && $previousStatus !== OfferStatus::Published) {
+            $alerts->notifyPublished($offer);
+        }
 
         return new OfferResource($this->loadRelations($offer, $request->user()));
     }

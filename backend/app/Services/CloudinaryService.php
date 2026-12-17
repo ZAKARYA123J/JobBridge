@@ -149,6 +149,14 @@ class CloudinaryService
             ? $this->cloudinary()->video($publicId)
             : $this->cloudinary()->raw($publicId);
 
+        if ($resourceType === 'video') {
+            $extension = pathinfo($publicId, PATHINFO_EXTENSION);
+
+            if ($extension !== '') {
+                $asset->setFormat($extension.'.'.$extension);
+            }
+        }
+
         if ($version) {
             $asset->version($version);
         }

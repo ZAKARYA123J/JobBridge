@@ -1,0 +1,11 @@
+.env
+.git
+.gitignore
+keys/*.pem
+keys/*.key
+bin/
+coverage.out
+README.md
+docker-compose.yml
+coturn/
+deploy/

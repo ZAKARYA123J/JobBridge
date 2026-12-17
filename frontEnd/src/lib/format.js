@@ -43,6 +43,17 @@ export function formatDate(value, options = {}) {
   }).format(new Date(value))
 }
 
+export function formatDateTime(value) {
+  if (!value) return ''
+  return new Intl.DateTimeFormat(dateLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value))
+}
+
 export function formatMonth(value) {
   if (!value) return ''
   return new Intl.DateTimeFormat(dateLocale(), { month: 'short' }).format(

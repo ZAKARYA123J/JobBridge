@@ -5,7 +5,7 @@ import { countActiveFilters } from '../../lib/filters'
 import { cn } from '../../lib/format'
 import { localizeOptions } from '../../lib/enums'
 
-export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetFilters }) {
+export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetFilters, isInternship = false }) {
   const { t } = useTranslation()
   const [search, setSearch] = useState(filters.q || '')
   const [syncedQuery, setSyncedQuery] = useState(filters.q || '')
@@ -23,6 +23,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
   }, [search, filters.q, setFilters])
 
   const activeCount = countActiveFilters(filters)
+  const showInternshipFields = isInternship || filters.type === 'INTERNSHIP'
 
   return (
     <aside className="card h-fit p-5">
@@ -92,6 +93,80 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
           </div>
         </div>
 
+        {showInternshipFields ? (
+          <>
+            <SelectField
+              id="filter-internship-category"
+              label={t('offerFilters.internshipCategory')}
+              value={filters.internship_category}
+              onChange={(value) => setFilters({ internship_category: value })}
+              options={localizeOptions(t, 'internshipCategory', catalog?.internship_categories)}
+              placeholder={t('offerFilters.anyCategory')}
+            />
+
+            <SelectField
+              id="filter-education-level"
+              label={t('offerFilters.educationLevel')}
+              value={filters.education_level}
+              onChange={(value) => setFilters({ education_level: value })}
+              options={localizeOptions(t, 'educationLevel', catalog?.education_levels)}
+              placeholder={t('offerFilters.anyEducation')}
+            />
+
+            <div>
+              <span className="field-label">{t('offerFilters.duration')}</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={filters.duration_min}
+                  onChange={(event) => setFilters({ duration_min: event.target.value })}
+                  placeholder={t('offerFilters.durationMin')}
+                  aria-label={t('offerFilters.durationMin')}
+                  className="field-input"
+                />
+                <span className="text-slate-400">–</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={filters.duration_max}
+                  onChange={(event) => setFilters({ duration_max: event.target.value })}
+                  placeholder={t('offerFilters.durationMax')}
+                  aria-label={t('offerFilters.durationMax')}
+                  className="field-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="filter-start-date" className="field-label">
+                {t('offerFilters.startDateFrom')}
+              </label>
+              <input
+                id="filter-start-date"
+                type="date"
+                value={filters.start_date_from}
+                onChange={(event) => setFilters({ start_date_from: event.target.value })}
+                className="field-input"
+              />
+            </div>
+
+            <SelectField
+              id="filter-paid"
+              label={t('offerFilters.paid')}
+              value={filters.is_paid === '' ? '' : filters.is_paid ? '1' : '0'}
+              onChange={(value) => setFilters({ is_paid: value === '' ? '' : value === '1' })}
+              options={[
+                { value: '1', label: t('offerFilters.paidOnly') },
+                { value: '0', label: t('offerFilters.unpaidOnly') },
+              ]}
+              placeholder={t('offerFilters.anyPay')}
+            />
+          </>
+        ) : null}
+
         <SelectField
           id="filter-city"
           label={t('offerFilters.city')}
@@ -100,6 +175,20 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
           options={catalog?.cities?.map((city) => ({ value: city.id, label: city.name }))}
           placeholder={t('offerFilters.allCities')}
         />
+
+        <div>
+          <label htmlFor="filter-region" className="field-label">
+            {t('offerFilters.region')}
+          </label>
+          <input
+            id="filter-region"
+            type="text"
+            value={filters.region}
+            onChange={(event) => setFilters({ region: event.target.value })}
+            placeholder={t('offerFilters.regionPlaceholder')}
+            className="field-input"
+          />
+        </div>
 
         <SelectField
           id="filter-sector"
@@ -150,6 +239,19 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
             value={filters.min_salary}
             onChange={(event) => setFilters({ min_salary: event.target.value })}
             placeholder={t('offerFilters.salaryPlaceholder')}
+            className="field-input"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="filter-deadline" className="field-label">
+            {t('offerFilters.deadlineBefore')}
+          </label>
+          <input
+            id="filter-deadline"
+            type="date"
+            value={filters.expires_before}
+            onChange={(event) => setFilters({ expires_before: event.target.value })}
             className="field-input"
           />
         </div>

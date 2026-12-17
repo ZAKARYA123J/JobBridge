@@ -1,28 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building2, Download, FileText, ImagePlus, Loader2, Lock, Mail, MapPin, Save, Trash2, UploadCloud, UserRound } from 'lucide-react'
+import { Building2, ImagePlus, Loader2, Lock, Mail, MapPin, Save, Trash2, UserRound } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '../components/ui/Modal'
+import { CandidateCvManager } from '../components/profile/CandidateCvManager'
+import { OrganizationSettingsCard } from '../components/profile/OrganizationSettingsCard'
+import { ProfileCompletionCard } from '../components/profile/ProfileCompletionCard'
+import { StudentProfileForm } from '../components/profile/StudentProfileForm'
 import {
-  downloadProfileCv,
   useDeleteAccount,
   useDeleteAvatar,
-  useDeleteProfileCv,
   useProfile,
   useUpdatePassword,
   useUpdateProfile,
   useUploadAvatar,
-  useUploadProfileCv,
 } from '../hooks/useProfile'
 import { getErrorMessage } from '../lib/api'
-import {
-  hasAllowedAvatarExtension,
-  hasAllowedCvExtension,
-  isCvFile,
-  MAX_AVATAR_BYTES,
-  MAX_CV_BYTES,
-} from '../lib/files'
+import { hasAllowedAvatarExtension, MAX_AVATAR_BYTES } from '../lib/files'
 import { formatDate, initials } from '../lib/format'
 import { roleLabel } from '../lib/enums'
 
@@ -67,8 +62,6 @@ export function ProfilePage() {
   const updateProfile = useUpdateProfile()
   const updatePassword = useUpdatePassword()
   const deleteAccount = useDeleteAccount()
-  const uploadCv = useUploadProfileCv()
-  const deleteCv = useDeleteProfileCv()
   const uploadAvatar = useUploadAvatar()
   const deleteAvatar = useDeleteAvatar()
 
@@ -78,7 +71,6 @@ export function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState('')
   const avatarPreviewRef = useRef('')
-  const [cvFile, setCvFile] = useState(null)
   const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD_FORM)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
@@ -190,52 +182,6 @@ export function ProfilePage() {
       toast.success(t('profile.photoRemoved'))
     } catch (error) {
       toast.error(getErrorMessage(error, t('profile.photoError')))
-    }
-  }
-
-  function handleCvChange(event) {
-    const file = event.target.files?.[0] || null
-    event.target.value = ''
-    if (!file) return
-
-    if (!hasAllowedCvExtension(file)) {
-      toast.error(t('setup.invalidFileType'))
-      return
-    }
-    if (file.size > MAX_CV_BYTES) {
-      toast.error(t('setup.fileTooLarge'))
-      return
-    }
-    setCvFile(file)
-  }
-
-  async function handleCvUpload() {
-    if (!cvFile) return
-
-    try {
-      await uploadCv.mutateAsync(cvFile)
-      setCvFile(null)
-      toast.success(t('setup.cvUploaded'))
-    } catch (error) {
-      toast.error(getErrorMessage(error, t('setup.cvError')))
-    }
-  }
-
-  async function handleCvRemove() {
-    try {
-      await deleteCv.mutateAsync()
-      setCvFile(null)
-      toast.success(t('setup.cvRemoved'))
-    } catch (error) {
-      toast.error(getErrorMessage(error, t('setup.cvError')))
-    }
-  }
-
-  async function handleCvDownload() {
-    try {
-      await downloadProfileCv()
-    } catch {
-      toast.error(t('setup.downloadError'))
     }
   }
 
@@ -380,6 +326,7 @@ export function ProfilePage() {
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         {/* Personal information */}
+        <div className="space-y-6">
         <form onSubmit={handleProfileSubmit} className="card p-6 sm:p-8">
           <SectionHeader
             icon={UserRound}
@@ -514,76 +461,14 @@ export function ProfilePage() {
             </button>
           </div>
         </form>
+        {profile.role === 'CANDIDATE' ? <StudentProfileForm profile={profile} /> : null}
+        </div>
 
         {/* Side column */}
         <div className="space-y-6">
-          {profile.role === 'CANDIDATE' ? (
-            <section className="card p-6">
-              <SectionHeader
-                icon={FileText}
-                title={t('profile.cvTitle')}
-                description={t('profile.cvDesc')}
-              />
+          {profile.role === 'CANDIDATE' ? <ProfileCompletionCard profile={profile} /> : null}
 
-              {profile.has_default_cv ? (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
-                  <p className="flex items-center gap-2 text-sm font-medium text-emerald-800">
-                    <FileText className="h-4 w-4 shrink-0" />
-                    <span className="truncate">
-                      {profile.default_cv_filename || t('setup.cvSaved')}
-                    </span>
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCvDownload}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {t('setup.downloadCv')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCvRemove}
-                      disabled={deleteCv.isPending}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {t('setup.removeCv')}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              <label
-                htmlFor="profile-cv"
-                className="mt-4 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-brand-300 hover:bg-brand-50/50"
-              >
-                {cvFile ? <FileText className="h-6 w-6 text-brand-600" /> : <UploadCloud className="h-6 w-6 text-slate-400" />}
-                <span className="text-sm font-medium text-slate-700">
-                  {cvFile ? cvFile.name : t('setup.uploadCv')}
-                </span>
-                <span className="text-xs text-slate-500">{t('apply.fileHint')}</span>
-                <input
-                  id="profile-cv"
-                  type="file"
-                  accept=".pdf,.doc,.docx,application/pdf"
-                  className="sr-only"
-                  onChange={handleCvChange}
-                />
-              </label>
-
-              <button
-                type="button"
-                onClick={handleCvUpload}
-                disabled={uploadCv.isPending || !isCvFile(cvFile)}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {uploadCv.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-                {profile.has_default_cv ? t('setup.replaceCv') : t('setup.uploadCv')}
-              </button>
-            </section>
-          ) : null}
+          {profile.role === 'CANDIDATE' ? <CandidateCvManager profile={profile} /> : null}
 
           {profile.organizations?.length ? (
             <section className="card p-6">
@@ -605,6 +490,10 @@ export function ProfilePage() {
               </ul>
             </section>
           ) : null}
+
+          {profile.organizations?.map((organization) => (
+            <OrganizationSettingsCard key={organization.id} organization={organization} />
+          ))}
 
           <form onSubmit={handlePasswordSubmit} className="card p-6">
             <SectionHeader

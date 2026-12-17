@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Application extends Model
 {
@@ -23,6 +24,9 @@ class Application extends Model
         'cv_version',
         'cv_filename',
         'cover_letter',
+        'answers',
+        'rating',
+        'withdrawn_at',
         'video_path',
         'video_url',
         'video_version',
@@ -33,6 +37,9 @@ class Application extends Model
     /** @var array<string, string> */
     protected $casts = [
         'status' => ApplicationStatus::class,
+        'answers' => 'array',
+        'rating' => 'integer',
+        'withdrawn_at' => 'datetime',
     ];
 
     /** @var array<string, string> */
@@ -48,6 +55,21 @@ class Application extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(ApplicationStatusHistory::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ApplicationNote::class)->orderByDesc('created_at');
+    }
+
+    public function interviews(): HasMany
+    {
+        return $this->hasMany(Interview::class)->orderBy('scheduled_at');
     }
 
     #[Scope]

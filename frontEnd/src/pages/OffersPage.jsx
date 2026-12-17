@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { SlidersHorizontal } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Clock3, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { OfferCard } from '../components/offers/OfferCard'
 import { OfferFilters } from '../components/offers/OfferFilters'
+import { SavedSearchesPanel } from '../components/offers/SavedSearchesPanel'
 import { EmptyState } from '../components/ui/EmptyState'
+import { OrganizationLogo } from '../components/ui/OrganizationLogo'
 import { Pagination } from '../components/ui/Pagination'
 import { useCatalog } from '../hooks/useCatalog'
-import { useOffers } from '../hooks/useOffers'
+import { useOffers, useRecommendedOffers } from '../hooks/useOffers'
+import { useRecentlyViewedIds } from '../hooks/useRecentlyViewed'
+import { useAuthStore } from '../stores/authStore'
 import { useFilterStore } from '../stores/filterStore'
 import { countActiveFilters } from '../lib/filters'
 
 export function OffersPage({ presetType = '' }) {
   const { t } = useTranslation()
+  const user = useAuthStore((state) => state.user)
   const [showFilters, setShowFilters] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: catalog } = useCatalog()
@@ -21,6 +26,13 @@ export function OffersPage({ presetType = '' }) {
   const toggleSkill = useFilterStore((state) => state.toggleSkill)
   const resetFilters = useFilterStore((state) => state.resetFilters)
   const offersQuery = useOffers(filters)
+  const recentIds = useRecentlyViewedIds()
+  const recentQuery = useOffers({ ids: recentIds, per_page: 8, sort: 'latest' }, { enabled: recentIds.length > 0 })
+  const isCandidate = user?.role === 'CANDIDATE'
+  const recommendedQuery = useRecommendedOffers(
+    { type: presetType || (filters.type === 'INTERNSHIP' ? 'INTERNSHIP' : 'INTERNSHIP'), limit: 4 },
+    { enabled: isCandidate && (presetType === 'INTERNSHIP' || !filters.type || filters.type === 'INTERNSHIP') },
+  )
 
   useEffect(() => {
     if (presetType) {
@@ -58,6 +70,8 @@ export function OffersPage({ presetType = '' }) {
   const selectedOrg = filters.organization_id
     ? catalog?.organizations?.find((org) => String(org.id) === String(filters.organization_id))
     : null
+  const recentOffers = (recentQuery.data?.data || []).slice(0, 4)
+  const recommendedOffers = (recommendedQuery.data || []).slice(0, 4)
 
   function clearOrganizationFilter() {
     setFilters({ organization_id: '' })
@@ -66,6 +80,11 @@ export function OffersPage({ presetType = '' }) {
       next.delete('organization_id')
       setSearchParams(next, { replace: true })
     }
+  }
+
+  function applySavedSearch(savedFilters) {
+    resetFilters()
+    setFilters(savedFilters)
   }
 
   return (
@@ -81,24 +100,68 @@ export function OffersPage({ presetType = '' }) {
           <p className="mt-2 max-w-2xl text-sm text-slate-500">
             {isInternship ? t('offers.internshipDesc') : t('offers.jobDesc')}
           </p>
+
+          {recentOffers.length ? (
+            <div className="mt-6">
+              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <Clock3 className="h-3.5 w-3.5" />
+                {t('offers.recentlyViewed')}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {recentOffers.map((offer) => (
+                  <Link
+                    key={offer.id}
+                    to={`/offers/${offer.id}`}
+                    className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-brand-300 hover:text-brand-700"
+                  >
+                    <OrganizationLogo
+                      organization={offer.organization}
+                      name={offer.organization?.name}
+                      className="h-5 w-5 rounded-md text-[8px]"
+                    />
+                    <span className="truncate">{offer.title}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
       <div className="container-page py-8">
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           <div className={showFilters ? '' : 'hidden lg:block'}>
-            <div className="lg:sticky lg:top-24">
+            <div className="space-y-4 lg:sticky lg:top-24">
               <OfferFilters
                 catalog={catalog}
                 filters={filters}
                 setFilters={setFilters}
                 toggleSkill={toggleSkill}
                 resetFilters={resetFilters}
+                isInternship={isInternship}
               />
+              <SavedSearchesPanel filters={filters} onApply={applySavedSearch} />
             </div>
           </div>
 
           <div>
+            {isCandidate && isInternship && recommendedOffers.length ? (
+              <section className="mb-6">
+                <div className="mb-3 flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-brand-600" />
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">{t('offers.recommendedTitle')}</h2>
+                    <p className="text-xs text-slate-500">{t('offers.recommendedDesc')}</p>
+                  </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {recommendedOffers.map((offer) => (
+                    <OfferCard key={`recommended-${offer.id}`} offer={offer} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <button

@@ -16,6 +16,7 @@ class OfferResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'organization_id' => $this->organization_id,
             'title' => $this->title,
             'slug' => $this->slug,
             'summary' => $this->summary,
@@ -25,6 +26,13 @@ class OfferResource extends JsonResource
             'contract_type' => $this->contract_type?->value,
             'contract_type_label' => $this->contract_type?->label(),
             'internship_type' => $this->internship_type,
+            'internship_category' => $this->internship_category?->value,
+            'internship_category_label' => $this->internship_category?->label(),
+            'education_level' => $this->education_level?->value,
+            'education_level_label' => $this->education_level?->label(),
+            'start_date' => $this->start_date?->toDateString(),
+            'is_paid' => $this->is_paid,
+            'screening_questions' => $this->screening_questions ?? [],
             'work_mode' => $this->work_mode?->value,
             'work_mode_label' => $this->work_mode?->label(),
             'experience' => $this->experience?->value,

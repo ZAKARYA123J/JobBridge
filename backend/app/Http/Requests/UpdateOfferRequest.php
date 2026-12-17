@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\ContractType;
+use App\EducationLevel;
 use App\ExperienceLevel;
+use App\InternshipCategory;
 use App\OfferStatus;
 use App\OfferType;
 use App\PayPeriod;
@@ -38,6 +40,12 @@ class UpdateOfferRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:20000'],
             'contract_type' => ['nullable', Rule::enum(ContractType::class)],
             'internship_type' => ['nullable', 'string', 'max:255'],
+            'internship_category' => ['nullable', Rule::enum(InternshipCategory::class)],
+            'education_level' => ['nullable', Rule::enum(EducationLevel::class)],
+            'start_date' => ['nullable', 'date'],
+            'is_paid' => ['nullable', 'boolean'],
+            'screening_questions' => ['sometimes', 'array', 'max:10'],
+            'screening_questions.*' => ['string', 'max:500'],
             'work_mode' => ['nullable', Rule::enum(WorkMode::class)],
             'experience' => ['nullable', Rule::enum(ExperienceLevel::class)],
             'pay_min' => ['nullable', 'numeric', 'min:0'],

@@ -19,6 +19,11 @@ const initialForm = {
   summary: '',
   description: '',
   contract_type: '',
+  internship_category: '',
+  education_level: '',
+  start_date: '',
+  is_paid: '',
+  screening_questions: '',
   work_mode: '',
   experience: '',
   pay_min: '',
@@ -78,6 +83,11 @@ export function OfferFormPage() {
         summary: offer.summary || '',
         description: offer.description || '',
         contract_type: offer.contract_type || '',
+        internship_category: offer.internship_category || '',
+        education_level: offer.education_level || '',
+        start_date: offer.start_date ? offer.start_date.slice(0, 10) : '',
+        is_paid: offer.is_paid === null || offer.is_paid === undefined ? '' : offer.is_paid ? '1' : '0',
+        screening_questions: (offer.screening_questions || []).join('\n'),
         work_mode: offer.work_mode || '',
         experience: offer.experience || '',
         pay_min: offer.pay_min ?? '',
@@ -146,6 +156,15 @@ export function OfferFormPage() {
       summary: form.summary || null,
       description: form.description || null,
       contract_type: isInternship ? 'INTERNSHIP' : form.contract_type || null,
+      internship_category: isInternship ? form.internship_category || null : null,
+      education_level: form.education_level || null,
+      start_date: form.start_date || null,
+      is_paid: form.is_paid === '' ? null : form.is_paid === '1',
+      screening_questions: form.screening_questions
+        .split('\n')
+        .map((question) => question.trim())
+        .filter(Boolean)
+        .slice(0, 10),
       work_mode: form.work_mode || null,
       experience: form.experience || null,
       pay_min: toNumber(form.pay_min),
@@ -355,6 +374,60 @@ export function OfferFormPage() {
               )}
             </div>
 
+            {isInternship ? (
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <Select
+                  id="offer-internship-category"
+                  label={t('offerForm.internshipCategory')}
+                  value={form.internship_category}
+                  onChange={(value) => update('internship_category', value)}
+                  placeholder={t('offerForm.selectInternshipCategory')}
+                  options={localizeOptions(t, 'internshipCategory', catalog?.internship_categories)}
+                />
+                <Select
+                  id="offer-education-level"
+                  label={t('offerForm.educationLevel')}
+                  value={form.education_level}
+                  onChange={(value) => update('education_level', value)}
+                  placeholder={t('offerForm.selectEducationLevel')}
+                  options={localizeOptions(t, 'educationLevel', catalog?.education_levels)}
+                />
+                <div>
+                  <label htmlFor="offer-start-date" className="field-label">
+                    {t('offerForm.startDate')}
+                  </label>
+                  <input
+                    id="offer-start-date"
+                    type="date"
+                    value={form.start_date}
+                    onChange={(event) => update('start_date', event.target.value)}
+                    className="field-input"
+                  />
+                </div>
+                <Select
+                  id="offer-paid"
+                  label={t('offerForm.paid')}
+                  value={form.is_paid}
+                  onChange={(value) => update('is_paid', value)}
+                  options={[
+                    { value: '1', label: t('offerForm.paidYes') },
+                    { value: '0', label: t('offerForm.paidNo') },
+                  ]}
+                />
+              </div>
+            ) : (
+              <div className="mt-4">
+                <Select
+                  id="offer-education-level"
+                  label={t('offerForm.educationLevel')}
+                  value={form.education_level}
+                  onChange={(value) => update('education_level', value)}
+                  placeholder={t('offerForm.selectEducationLevel')}
+                  options={localizeOptions(t, 'educationLevel', catalog?.education_levels)}
+                />
+              </div>
+            )}
+
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="offer-pay-min" className="field-label">
@@ -423,6 +496,19 @@ export function OfferFormPage() {
             </div>
           </section>
 
+          <section className="card p-6">
+            <h2 className="text-base font-semibold text-slate-900">{t('offerForm.screeningQuestions')}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t('offerForm.screeningQuestionsHint')}</p>
+            <textarea
+              id="offer-screening-questions"
+              rows={4}
+              maxLength={5000}
+              value={form.screening_questions}
+              onChange={(event) => update('screening_questions', event.target.value)}
+              placeholder={t('offerForm.screeningQuestionsPlaceholder')}
+              className="field-textarea mt-3"
+            />
+          </section>
         </div>
 
         <aside className="space-y-5">

@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Application;
 use App\Models\Offer;
 use App\Models\User;
 use App\Services\CloudinaryService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
@@ -115,7 +117,10 @@ class CandidateOnboardingTest extends TestCase
             ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.video_url', 'https://res.cloudinary.com/demo/video/upload/v789/jobbridge/application-videos/user-1-intro.webm');
+            ->assertJsonPath('data.has_video', true);
+
+        $application = Application::where('offer_id', $offer->id)->firstOrFail();
+        $this->assertSame(url('/api/applications/'.$application->id.'/video'), $response->json('data.video_url'));
 
         $this->assertDatabaseHas('applications', [
             'offer_id' => $offer->id,
@@ -129,10 +134,13 @@ class CandidateOnboardingTest extends TestCase
         ]);
     }
 
-    public function test_application_requires_an_intro_video(): void
+    public function test_application_can_be_submitted_without_an_intro_video(): void
     {
+        Storage::fake('local');
+        Storage::disk('local')->put('cvs/saved-cv.pdf', 'saved cv contents');
         $candidate = User::factory()->candidate()->create([
-            'default_cv_path' => 'jobbridge/profile-cvs/user-1-cv.pdf',
+            'default_cv_path' => 'cvs/saved-cv.pdf',
+            'default_cv_filename' => 'saved-cv.pdf',
         ]);
         $offer = Offer::factory()->create();
 
@@ -140,8 +148,15 @@ class CandidateOnboardingTest extends TestCase
             ->postJson("/api/applications/{$offer->id}", [
                 'cover_letter' => 'Hello',
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('video');
+            ->assertCreated()
+            ->assertJsonPath('data.has_video', false)
+            ->assertJsonPath('data.status', 'PENDING');
+
+        $this->assertDatabaseHas('applications', [
+            'offer_id' => $offer->id,
+            'user_id' => $candidate->id,
+            'video_path' => null,
+        ]);
     }
 
     public function test_application_requires_a_saved_cv(): void

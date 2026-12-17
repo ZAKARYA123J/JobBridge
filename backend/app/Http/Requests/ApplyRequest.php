@@ -24,7 +24,11 @@ class ApplyRequest extends FormRequest
     {
         return [
             'cover_letter' => ['nullable', 'string', 'max:5000'],
-            'video' => ['required', 'file', 'mimes:mp4,mov,webm,ogv', 'max:25600'],
+            'cv_id' => ['nullable', 'integer', 'exists:candidate_cvs,id'],
+            'cv' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
+            'answers' => ['nullable', 'array', 'max:20'],
+            'answers.*' => ['nullable', 'string', 'max:2000'],
+            'video' => ['nullable', 'file', 'mimes:mp4,mov,webm,ogv', 'max:25600'],
         ];
     }
 }

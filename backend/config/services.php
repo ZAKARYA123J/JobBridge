@@ -43,4 +43,15 @@ return [
         'folder' => env('CLOUDINARY_FOLDER', 'jobbridge'),
     ],
 
+    'video' => [
+        'websocket_url' => env('VIDEO_SERVER_WS_URL', 'ws://localhost:8080/ws'),
+        'internal_url' => env('VIDEO_SERVER_INTERNAL_URL', 'http://localhost:8080'),
+        'internal_secret' => env('VIDEO_WEBHOOK_SECRET'),
+        'jwt_private_key_path' => env('VIDEO_JWT_PRIVATE_KEY_PATH', storage_path('keys/video-jwt-private.pem')),
+        'jwt_issuer' => env('VIDEO_JWT_ISSUER', 'jobbridge-video'),
+        'jwt_audience' => env('VIDEO_JWT_AUDIENCE', 'jobbridge-video'),
+        'token_ttl' => (int) env('VIDEO_JWT_TTL', 300),
+        'webhook_tolerance' => (int) env('VIDEO_WEBHOOK_TOLERANCE', 300),
+    ],
+
 ];

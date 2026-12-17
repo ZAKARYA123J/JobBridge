@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { Bookmark, BookmarkCheck, Building2, Clock, MapPin, Wifi } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Clock, MapPin, Wifi } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../ui/Badge'
+import { OrganizationLogo } from '../ui/OrganizationLogo'
 import { useAuthStore } from '../../stores/authStore'
 import { useToggleSavedOffer } from '../../hooks/useOffers'
 import { cn, formatSalary, timeAgo } from '../../lib/format'
@@ -77,10 +78,17 @@ export function OfferCard({ offer, className, actions = null }) {
         </Link>
       </h3>
 
-      <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-        <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-        <span className="truncate">{offer.organization?.name || t('offerCard.partner')}</span>
-      </p>
+      <div className="mt-3 flex items-center gap-2.5">
+        <OrganizationLogo
+          organization={offer.organization}
+          name={offer.organization?.name || t('offerCard.partner')}
+          alt={offer.organization?.name || t('offerCard.partner')}
+          className="h-9 w-9 text-xs"
+        />
+        <span className="truncate text-sm font-medium text-slate-600">
+          {offer.organization?.name || t('offerCard.partner')}
+        </span>
+      </div>
 
       {offer.summary ? (
         <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-500">{offer.summary}</p>

@@ -20,3 +20,16 @@ export function hasAllowedAvatarExtension(file) {
   const extension = file.name.split('.').pop()?.toLowerCase()
   return ALLOWED_AVATAR_EXTENSIONS.includes(extension)
 }
+
+export const MAX_VIDEO_BYTES = 25 * 1024 * 1024
+export const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'ogv']
+
+export function hasAllowedVideoExtension(file) {
+  if (!file) return false
+  const extension = file.name.split('.').pop()?.toLowerCase()
+  return ALLOWED_VIDEO_EXTENSIONS.includes(extension)
+}
+
+export function isVideoFile(file) {
+  return hasAllowedVideoExtension(file) && file.size <= MAX_VIDEO_BYTES
+}

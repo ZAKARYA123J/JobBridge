@@ -22,3 +22,8 @@ node_modules/
 vendor/
 dist/
 dist-ssr/
+
+# Video interview signing keys (never commit private keys)
+video-server/keys/*.pem
+video-server/keys/*.key
+backend/storage/keys/*.pem

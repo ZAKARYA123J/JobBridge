@@ -14,6 +14,7 @@ export function buildOfferParams(filters = {}) {
   if (filters.city_id) params.city_id = filters.city_id
   if (filters.sector_id) params.sector_id = filters.sector_id
   if (filters.organization_id) params.organization_id = filters.organization_id
+  if (filters.region) params.region = filters.region
   if (filters.contract_type) params.contract_type = filters.contract_type
   if (filters.work_mode) params.work_mode = filters.work_mode
   if (filters.experience) params.experience = filters.experience
@@ -21,15 +22,48 @@ export function buildOfferParams(filters = {}) {
   if (filters.status) params.status = filters.status
   if (filters.mine) params.mine = 1
   if (filters.skills?.length) params.skills = filters.skills
+  if (filters.ids?.length) params.ids = filters.ids
+  if (filters.internship_category) params.internship_category = filters.internship_category
+  if (filters.education_level) params.education_level = filters.education_level
+  if (filters.duration_min) params.duration_min = filters.duration_min
+  if (filters.duration_max) params.duration_max = filters.duration_max
+  if (filters.start_date_from) params.start_date_from = filters.start_date_from
+  if (filters.is_paid !== '' && filters.is_paid !== undefined && filters.is_paid !== null) {
+    params.is_paid = filters.is_paid ? 1 : 0
+  }
+  if (filters.expires_before) params.expires_before = filters.expires_before
+  if (filters.expires_after) params.expires_after = filters.expires_after
 
   return params
 }
 
-export function useOffers(filters = {}) {
+export function useOffers(filters = {}, options = {}) {
   return useQuery({
     queryKey: [...queryKeys.jobs, filters],
     queryFn: async () => (await api.get('/offers', { params: buildOfferParams(filters) })).data,
     placeholderData: (previous) => previous,
+    ...options,
+  })
+}
+
+export function useRecommendedOffers(filters = {}, options = {}) {
+  return useQuery({
+    queryKey: [...queryKeys.jobs, 'recommended', filters],
+    queryFn: async () => {
+      const params = {}
+      if (filters.type) params.type = filters.type
+      if (filters.limit) params.limit = filters.limit
+      return (await api.get('/offers/recommended', { params })).data.data
+    },
+    ...options,
+  })
+}
+
+export function useSimilarOffers(id) {
+  return useQuery({
+    queryKey: [...queryKeys.jobs, 'similar', id],
+    queryFn: async () => (await api.get(`/offers/${id}/similar`)).data.data,
+    enabled: Boolean(id),
   })
 }
 

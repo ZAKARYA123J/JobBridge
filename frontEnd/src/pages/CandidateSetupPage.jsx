@@ -91,7 +91,7 @@ export function CandidateSetupPage() {
     }
 
     try {
-      await uploadCv.mutateAsync(cv)
+      await uploadCv.mutateAsync({ cv })
       setCv(null)
       toast.success(t('setup.cvUploaded'))
       setStep(3)

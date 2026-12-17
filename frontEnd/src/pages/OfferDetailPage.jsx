@@ -18,10 +18,13 @@ import {
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../components/ui/Badge'
+import { OrganizationLogo } from '../components/ui/OrganizationLogo'
 import { PageLoader } from '../components/ui/Spinner'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ApplyModal } from '../components/offers/ApplyModal'
-import { useOffer, useToggleSavedOffer } from '../hooks/useOffers'
+import { useOffer, useSimilarOffers, useToggleSavedOffer } from '../hooks/useOffers'
+import { useRecordRecentlyViewed } from '../hooks/useRecentlyViewed'
+import { OfferCard } from '../components/offers/OfferCard'
 import { useStartConversation } from '../hooks/useChat'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -46,6 +49,8 @@ export function OfferDetailPage() {
   const [applyOpen, setApplyOpen] = useState(Boolean(location.state?.applicationVideo))
   const [applicationVideo, setApplicationVideo] = useState(location.state?.applicationVideo ?? null)
   const offer = offerQuery.data
+  const similarQuery = useSimilarOffers(offer?.id)
+  useRecordRecentlyViewed(offer?.id)
 
   useEffect(() => {
     if (!location.state?.applicationVideo) return
@@ -141,6 +146,19 @@ export function OfferDetailPage() {
                     {enumLabel(t, 'workMode', offer.work_mode, offer.work_mode_label)}
                   </Badge>
                 ) : null}
+                {offer.internship_category ? (
+                  <Badge>
+                    {enumLabel(t, 'internshipCategory', offer.internship_category, offer.internship_category_label)}
+                  </Badge>
+                ) : null}
+                {offer.education_level ? (
+                  <Badge>{enumLabel(t, 'educationLevel', offer.education_level, offer.education_level_label)}</Badge>
+                ) : null}
+                {offer.is_paid !== null && offer.is_paid !== undefined ? (
+                  <Badge tone={offer.is_paid ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}>
+                    {offer.is_paid ? t('offerDetail.paid') : t('offerDetail.unpaid')}
+                  </Badge>
+                ) : null}
                 {offer.status !== 'PUBLISHED' ? (
                   <Badge tone={statusTone[offer.status]}>
                     {statusLabel(t, offer.status, offer.status_label)}
@@ -183,6 +201,11 @@ export function OfferDetailPage() {
                 {offer.experience ? (
                   <p className="rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
                     {enumLabel(t, 'experienceLevel', offer.experience, offer.experience_label)}
+                  </p>
+                ) : null}
+                {offer.start_date ? (
+                  <p className="rounded-xl bg-white px-3.5 py-2 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                    {t('offerDetail.startDate')}: {formatDate(offer.start_date)}
                   </p>
                 ) : null}
                 {offer.expires_at ? (
@@ -339,9 +362,12 @@ export function OfferDetailPage() {
               <div className="mt-6 border-t border-slate-100 pt-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('offerDetail.aboutCompany')}</p>
                 <div className="mt-3 flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700">
-                    {offer.organization.name?.slice(0, 2).toUpperCase()}
-                  </span>
+                  <OrganizationLogo
+                    organization={offer.organization}
+                    name={offer.organization.name}
+                    alt={offer.organization.name}
+                    className="h-11 w-11 text-sm"
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{offer.organization.name}</p>
                     {offer.organization.verified ? (
@@ -384,6 +410,17 @@ export function OfferDetailPage() {
           </div>
         </aside>
       </div>
+
+      {similarQuery.data?.length ? (
+        <section className="mt-10">
+          <h2 className="text-lg font-semibold text-slate-900">{t('offerDetail.similarTitle')}</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {similarQuery.data.map((similar) => (
+              <OfferCard key={similar.id} offer={similar} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <ApplyModal open={applyOpen} initialVideo={applicationVideo} onClose={closeApplyModal} offer={offer} />
     </div>

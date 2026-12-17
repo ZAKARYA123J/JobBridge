@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Bell,
+  CalendarClock,
   Bookmark,
   Briefcase,
   Building2,
@@ -153,6 +154,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
         { to: '/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
         { to: '/applications', label: t('sidebar.myApplications'), icon: Briefcase },
         { to: '/saved', label: t('sidebar.savedOffers'), icon: Bookmark },
+        { to: '/interviews', label: t('sidebar.interviews'), icon: CalendarClock },
       ],
     })
   }
@@ -165,6 +167,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
         { to: '/recruiter/offers', label: t('sidebar.myOffers'), icon: Briefcase },
         // { to: '/recruiter/offers/new', label: t('sidebar.postOffer'), icon: PlusCircle },
         { to: '/recruiter/applications', label: t('sidebar.applications'), icon: UserRound },
+        { to: '/interviews', label: t('sidebar.interviews'), icon: CalendarClock },
       ],
     })
   }

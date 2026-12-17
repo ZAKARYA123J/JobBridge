@@ -3,6 +3,13 @@ import { api } from '../lib/api'
 import { queryKeys } from '../lib/queryClient'
 import { useAuthStore } from '../stores/authStore'
 
+function syncProfile(queryClient, setUser, profile) {
+  setUser(profile)
+  queryClient.setQueryData(queryKeys.profile, profile)
+  queryClient.invalidateQueries({ queryKey: queryKeys.profile })
+  queryClient.invalidateQueries({ queryKey: queryKeys.stats })
+}
+
 export function useProfile({ enabled = true } = {}) {
   const user = useAuthStore((state) => state.user)
 
@@ -21,11 +28,7 @@ export function useUpdateProfile() {
 
   return useMutation({
     mutationFn: async (payload) => (await api.put('/profile', payload)).data.data,
-    onSuccess: (profile) => {
-      setUser(profile)
-      queryClient.setQueryData(queryKeys.profile, profile)
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
   })
 }
 
@@ -35,11 +38,7 @@ export function useCompleteProfile() {
 
   return useMutation({
     mutationFn: async (payload) => (await api.post('/profile/complete', payload)).data.data,
-    onSuccess: (profile) => {
-      setUser(profile)
-      queryClient.setQueryData(queryKeys.profile, profile)
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
   })
 }
 
@@ -48,18 +47,35 @@ export function useUploadProfileCv() {
   const setUser = useAuthStore((state) => state.setUser)
 
   return useMutation({
-    mutationFn: async (cv) => {
+    mutationFn: async ({ cv, name }) => {
       const formData = new FormData()
       formData.append('cv', cv)
-      return (await api.post('/profile/cv', formData, {
+      if (name) formData.append('name', name)
+      return (await api.post('/profile/cvs', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })).data.data
     },
-    onSuccess: (profile) => {
-      setUser(profile)
-      queryClient.setQueryData(queryKeys.profile, profile)
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
+  })
+}
+
+export function useSetDefaultCv() {
+  const queryClient = useQueryClient()
+  const setUser = useAuthStore((state) => state.setUser)
+
+  return useMutation({
+    mutationFn: async (id) => (await api.put(`/profile/cvs/${id}/default`)).data.data,
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
+  })
+}
+
+export function useDeleteCandidateCv() {
+  const queryClient = useQueryClient()
+  const setUser = useAuthStore((state) => state.setUser)
+
+  return useMutation({
+    mutationFn: async (id) => (await api.delete(`/profile/cvs/${id}`)).data.data,
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
   })
 }
 
@@ -69,11 +85,7 @@ export function useDeleteProfileCv() {
 
   return useMutation({
     mutationFn: async () => (await api.delete('/profile/cv')).data.data,
-    onSuccess: (profile) => {
-      setUser(profile)
-      queryClient.setQueryData(queryKeys.profile, profile)
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
   })
 }
 
@@ -89,11 +101,7 @@ export function useUploadAvatar() {
         headers: { 'Content-Type': 'multipart/form-data' },
       })).data.data
     },
-    onSuccess: (profile) => {
-      setUser(profile)
-      queryClient.setQueryData(queryKeys.profile, profile)
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
   })
 }
 
@@ -103,11 +111,7 @@ export function useDeleteAvatar() {
 
   return useMutation({
     mutationFn: async () => (await api.delete('/profile/avatar')).data.data,
-    onSuccess: (profile) => {
-      setUser(profile)
-      queryClient.setQueryData(queryKeys.profile, profile)
-      queryClient.invalidateQueries({ queryKey: queryKeys.profile })
-    },
+    onSuccess: (profile) => syncProfile(queryClient, setUser, profile),
   })
 }
 

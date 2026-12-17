@@ -23,8 +23,13 @@ class OrganizationController extends Controller
     {
         $search = $request->string('q')->trim()->toString();
 
+        $viewer = $request->user('sanctum');
+
         $organizations = Organization::query()
-            ->withCount('offers')
+            ->withCount(['offers', 'followers'])
+            ->when($viewer, fn ($query) => $query->withExists([
+                'followers as is_following' => fn ($query) => $query->where('user_id', $viewer->id),
+            ]))
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', '%'.$search.'%')
@@ -37,9 +42,32 @@ class OrganizationController extends Controller
         return OrganizationResource::collection($organizations)->response();
     }
 
-    public function show(Organization $organization): OrganizationResource
+    public function show(Request $request, Organization $organization): OrganizationResource
     {
-        return new OrganizationResource($organization->loadCount(['offers', 'users']));
+        $viewer = $request->user('sanctum');
+        $organization->loadCount(['offers', 'users', 'followers']);
+
+        if ($viewer) {
+            $organization->setAttribute('is_following', $organization->followers()->whereKey($viewer->id)->exists());
+        }
+
+        $organization->load(['offers' => function ($query) use ($viewer): void {
+            $query->visible()
+                ->published()
+                ->notExpired()
+                ->with(['city', 'sector', 'skills', 'trainingDetail'])
+                ->withCount('applications')
+                ->latest('published_at');
+
+            if ($viewer) {
+                $query->withExists([
+                    'savedByUsers as is_saved' => fn ($query) => $query->where('user_id', $viewer->id),
+                    'applications as has_applied' => fn ($query) => $query->where('user_id', $viewer->id),
+                ]);
+            }
+        }]);
+
+        return new OrganizationResource($organization);
     }
 
     public function store(Request $request): JsonResponse
@@ -54,6 +82,10 @@ class OrganizationController extends Controller
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'industry' => ['nullable', 'string', 'max:255'],
+            'company_size' => ['nullable', 'string', 'max:30'],
+            'founded_year' => ['nullable', 'integer', 'min:1800', 'max:2100'],
+            'region' => ['nullable', 'string', 'max:255'],
         ]);
 
         unset($data['logo']);
@@ -87,6 +119,10 @@ class OrganizationController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['sometimes', 'boolean'],
+            'industry' => ['nullable', 'string', 'max:255'],
+            'company_size' => ['nullable', 'string', 'max:30'],
+            'founded_year' => ['nullable', 'integer', 'min:1800', 'max:2100'],
+            'region' => ['nullable', 'string', 'max:255'],
         ]);
 
         unset($data['logo'], $data['remove_logo']);
@@ -110,6 +146,32 @@ class OrganizationController extends Controller
         $organization->update($data);
 
         return new OrganizationResource($organization->loadCount('offers'));
+    }
+
+    public function follow(Request $request, Organization $organization): JsonResponse
+    {
+        abort_if($request->user()->isAdmin(), 403, 'Administrators cannot follow organizations.');
+
+        $request->user()->followedOrganizations()->syncWithoutDetaching([$organization->id]);
+
+        return response()->json([
+            'data' => [
+                'is_following' => true,
+                'followers_count' => $organization->followers()->count(),
+            ],
+        ]);
+    }
+
+    public function unfollow(Request $request, Organization $organization): JsonResponse
+    {
+        $request->user()->followedOrganizations()->detach($organization->id);
+
+        return response()->json([
+            'data' => [
+                'is_following' => false,
+                'followers_count' => $organization->followers()->count(),
+            ],
+        ]);
     }
 
     public function members(Organization $organization): JsonResponse

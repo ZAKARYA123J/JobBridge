@@ -20,6 +20,10 @@ class Organization extends Model
         'slug',
         'description',
         'logo',
+        'industry',
+        'company_size',
+        'founded_year',
+        'region',
         'website',
         'email',
         'phone',
@@ -30,6 +34,7 @@ class Organization extends Model
     /** @var array<string, string> */
     protected $casts = [
         'verified' => 'boolean',
+        'founded_year' => 'integer',
     ];
 
     public function users(): BelongsToMany
@@ -40,6 +45,11 @@ class Organization extends Model
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class);
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'organization_follows')->withTimestamps();
     }
 
     public static function generateSlug(string $name): string

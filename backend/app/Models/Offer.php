@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\ContractType;
+use App\EducationLevel;
 use App\ExperienceLevel;
+use App\InternshipCategory;
 use App\OfferStatus;
 use App\OfferType;
 use App\PayPeriod;
@@ -35,6 +37,11 @@ class Offer extends Model
         'description',
         'contract_type',
         'internship_type',
+        'internship_category',
+        'education_level',
+        'start_date',
+        'is_paid',
+        'screening_questions',
         'work_mode',
         'experience',
         'pay_min',
@@ -50,12 +57,18 @@ class Offer extends Model
         'status',
         'published_at',
         'expires_at',
+        'deadline_reminder_sent_at',
     ];
 
     /** @var array<string, string> */
     protected $casts = [
         'type' => OfferType::class,
         'contract_type' => ContractType::class,
+        'internship_category' => InternshipCategory::class,
+        'education_level' => EducationLevel::class,
+        'start_date' => 'date',
+        'is_paid' => 'boolean',
+        'screening_questions' => 'array',
         'work_mode' => WorkMode::class,
         'experience' => ExperienceLevel::class,
         'pay_period' => PayPeriod::class,
@@ -66,6 +79,7 @@ class Offer extends Model
         'is_demo' => 'boolean',
         'published_at' => 'datetime',
         'expires_at' => 'datetime',
+        'deadline_reminder_sent_at' => 'datetime',
     ];
 
     /** @var array<string, string> */
@@ -106,6 +120,11 @@ class Offer extends Model
     public function savedByUsers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'saved_offers');
+    }
+
+    public function interviews(): HasMany
+    {
+        return $this->hasMany(Interview::class);
     }
 
     #[Scope]

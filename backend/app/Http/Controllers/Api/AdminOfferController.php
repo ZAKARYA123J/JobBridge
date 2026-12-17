@@ -7,6 +7,7 @@ use App\Http\Resources\OfferResource;
 use App\Models\Offer;
 use App\OfferStatus;
 use App\OfferType;
+use App\Services\OfferAlertService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -48,18 +49,23 @@ class AdminOfferController extends Controller
         )->response();
     }
 
-    public function updateStatus(Request $request, Offer $offer): OfferResource
+    public function updateStatus(Request $request, Offer $offer, OfferAlertService $alerts): OfferResource
     {
         $status = OfferStatus::from($request->validate([
             'status' => ['required', Rule::enum(OfferStatus::class)],
         ])['status']);
 
+        $previousStatus = $offer->status;
         $data = ['status' => $status];
         if ($status === OfferStatus::Published && $offer->published_at === null) {
             $data['published_at'] = now();
         }
 
         $offer->update($data);
+        $offer->refresh();
+        if ($offer->status === OfferStatus::Published && $previousStatus !== OfferStatus::Published) {
+            $alerts->notifyPublished($offer);
+        }
 
         return new OfferResource($offer->load(['organization', 'city', 'sector'])->loadCount('applications'));
     }
