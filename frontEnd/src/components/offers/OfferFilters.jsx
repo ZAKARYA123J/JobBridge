@@ -72,7 +72,7 @@ export function OfferFilters({ catalog, filters, setFilters, toggleSkill, resetF
             {[
               { value: '', labelKey: 'offerFilters.all' },
               { value: 'JOB', labelKey: 'offerFilters.jobs' },
-              { value: 'TRAINING', labelKey: 'offerFilters.training' },
+              { value: 'INTERNSHIP', labelKey: 'offerFilters.internships' },
             ].map((option) => (
               <button
                 key={option.labelKey}

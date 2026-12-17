@@ -12,7 +12,7 @@ export function OfferCard({ offer, className, actions = null }) {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const toggleSaved = useToggleSavedOffer()
-  const isTraining = offer.type === 'TRAINING'
+  const isInternship = offer.type === 'INTERNSHIP'
   const canSave = user && (user.role === 'CANDIDATE' || user.role === 'ADMIN')
 
   async function handleSave(event) {
@@ -35,9 +35,9 @@ export function OfferCard({ offer, className, actions = null }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone={isTraining ? 'bg-accent-50 text-accent-700 ring-accent-200' : 'bg-brand-50 text-brand-700 ring-brand-200'}>
-            {isTraining
-              ? t('offerCard.training')
+          <Badge tone={isInternship ? 'bg-accent-50 text-accent-700 ring-accent-200' : 'bg-brand-50 text-brand-700 ring-brand-200'}>
+            {isInternship
+              ? enumLabel(t, 'offerType', offer.type, offer.type_label) || t('offerCard.internship')
               : enumLabel(t, 'contractType', offer.contract_type, offer.contract_type_label) || t('offerCard.job')}
           </Badge>
           {offer.work_mode ? (
@@ -116,11 +116,7 @@ export function OfferCard({ offer, className, actions = null }) {
       ) : null}
 
       <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-        <p className="text-sm font-semibold text-slate-800">
-          {isTraining
-            ? offer.training_detail?.provider || t('offerCard.trainingProgram')
-            : formatSalary(offer)}
-        </p>
+        <p className="text-sm font-semibold text-slate-800">{formatSalary(offer)}</p>
         {actions ?? (
           <Link
             to={`/offers/${offer.id}`}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Download, Mail, MessageSquare, UserRound, X } from 'lucide-react'
+import { Download, Mail, MessageSquare, UserRound, Video, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
@@ -8,13 +8,14 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { PageLoader } from '../components/ui/Spinner'
 import { Pagination } from '../components/ui/Pagination'
 import { QueryErrorState } from '../components/ui/QueryErrorState'
+import { UserAvatar } from '../components/ui/UserAvatar'
 import {
   downloadApplicationCv,
   useApplications,
   useUpdateApplicationStatus,
 } from '../hooks/useApplications'
 import { useStartConversation } from '../hooks/useChat'
-import { cn, formatDate, initials } from '../lib/format'
+import { cn, formatDate } from '../lib/format'
 
 const statuses = ['', 'PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
 
@@ -140,9 +141,12 @@ export function RecruiterApplicationsPage() {
               <article key={application.id} className="card p-5">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold text-slate-600">
-                      {initials(application.user?.name)}
-                    </span>
+                    <UserAvatar
+                      user={application.user}
+                      name={t('recruiterApplications.candidate')}
+                      shape="rounded"
+                      className="h-11 w-11 bg-slate-100 text-sm font-bold text-slate-600"
+                    />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-900">
@@ -205,6 +209,23 @@ export function RecruiterApplicationsPage() {
                         <Download className="h-3.5 w-3.5" />
                         {downloadingId === application.id ? t('recruiterApplications.preparing') : t('recruiterApplications.cv')}
                       </button>
+                    ) : null}
+
+                    {application.video_url ? (
+                      <details className="basis-full rounded-xl border border-slate-200 bg-slate-50 p-3 lg:basis-auto">
+                        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-slate-600">
+                          <Video className="h-3.5 w-3.5" />
+                          {t('recruiterApplications.video')}
+                        </summary>
+                        <video
+                          src={application.video_url}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          className="mt-3 max-h-96 w-full rounded-lg bg-slate-900 lg:w-[28rem]"
+                          aria-label={`${t('recruiterApplications.video')} — ${application.user?.name || t('recruiterApplications.candidate')}`}
+                        />
+                      </details>
                     ) : null}
 
                     {application.user?.email ? (

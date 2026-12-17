@@ -19,6 +19,7 @@ import { Modal } from '../components/ui/Modal'
 import { Pagination } from '../components/ui/Pagination'
 import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
+import { UserAvatar } from '../components/ui/UserAvatar'
 import {
   useAdminUsers,
   useCreateAdminUser,
@@ -26,7 +27,7 @@ import {
   useUpdateAdminUser,
 } from '../hooks/useAdmin'
 import { getErrorMessage } from '../lib/api'
-import { cn, formatDate, initials } from '../lib/format'
+import { cn, formatDate } from '../lib/format'
 import { enumLabel } from '../lib/enums'
 import { useAuthStore } from '../stores/authStore'
 
@@ -210,9 +211,11 @@ export function AdminUsersPage() {
                       <tr key={member.id} className="hover:bg-slate-50/70">
                         <td className="max-w-xs px-5 py-3.5">
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
-                              {initials(member.name)}
-                            </span>
+                            <UserAvatar
+                              user={member}
+                              shape="rounded"
+                              className="h-9 w-9 bg-slate-100 text-xs font-bold text-slate-600"
+                            />
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <p className="truncate font-semibold text-slate-800">{member.name}</p>

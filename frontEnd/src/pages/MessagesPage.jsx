@@ -40,12 +40,23 @@ function avatarTone(name = '') {
   return AVATAR_TONES[hash % AVATAR_TONES.length]
 }
 
-function Avatar({ name, size = 'md', className }) {
+function Avatar({ name, src, size = 'md', className }) {
   const sizes = {
     sm: 'h-8 w-8 text-[11px]',
     md: 'h-10 w-10 text-xs',
     lg: 'h-11 w-11 text-sm',
   }
+
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        className={cn('shrink-0 rounded-full object-cover ring-1 ring-inset ring-black/5', sizes[size], className)}
+      />
+    )
+  }
+
   return (
     <span
       className={cn(
@@ -270,7 +281,7 @@ export function MessagesPage() {
                         {isActive ? (
                           <span className="absolute inset-y-0 left-0 w-[3px] bg-brand-600" aria-hidden="true" />
                         ) : null}
-                        <Avatar name={name} size="lg" />
+                        <Avatar name={name} src={conversation.participant?.avatar_url} size="lg" />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
                             <span
@@ -337,7 +348,11 @@ export function MessagesPage() {
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
-                <Avatar name={activeConversation?.participant?.name} size="lg" />
+                <Avatar
+                  name={activeConversation?.participant?.name}
+                  src={activeConversation?.participant?.avatar_url}
+                  size="lg"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900">
                     {activeConversation?.participant?.name || t('messages.conversation')}
@@ -403,7 +418,11 @@ export function MessagesPage() {
                           >
                             {!mine ? (
                               endsGroup ? (
-                                <Avatar name={message.sender?.name || activeConversation?.participant?.name} size="sm" />
+                                <Avatar
+                                  name={message.sender?.name || activeConversation?.participant?.name}
+                                  src={message.sender?.avatar_url || activeConversation?.participant?.avatar_url}
+                                  size="sm"
+                                />
                               ) : (
                                 <span className="w-8 shrink-0" aria-hidden="true" />
                               )
@@ -548,7 +567,7 @@ export function MessagesPage() {
                         disabled={startConversation.isPending}
                         className="flex w-full items-center gap-3 px-5 py-3 text-left transition hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 disabled:opacity-60"
                       >
-                        <Avatar name={contact.name} />
+                        <Avatar name={contact.name} src={contact.avatar_url} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-slate-900">{contact.name}</span>
                           <span className="block truncate text-xs text-slate-500">

@@ -32,7 +32,7 @@ class UpdateOfferRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['sometimes', Rule::enum(OfferType::class)],
+            'type' => ['sometimes', Rule::in(OfferType::selectableValues())],
             'title' => ['sometimes', 'string', 'max:255'],
             'summary' => ['nullable', 'string', 'max:1000'],
             'description' => ['nullable', 'string', 'max:20000'],

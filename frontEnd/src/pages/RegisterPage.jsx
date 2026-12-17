@@ -28,7 +28,10 @@ export function RegisterPage() {
 
   useEffect(() => {
     if (user) {
-      navigate('/dashboard', { replace: true })
+      const destination = user.role === 'CANDIDATE' && user.profile_completed === false
+        ? '/profile/setup'
+        : '/dashboard'
+      navigate(destination, { replace: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
@@ -56,9 +59,9 @@ export function RegisterPage() {
       }
       if (role === 'RECRUITER') payload.organization_name = form.organization_name
 
-      await register(payload)
+      const registeredUser = await register(payload)
       toast.success(t('register.success'))
-      navigate('/dashboard', { replace: true })
+      navigate(registeredUser?.role === 'CANDIDATE' ? '/profile/setup' : '/dashboard', { replace: true })
     } catch (error) {
       toast.error(getErrorMessage(error, t('register.error')))
     } finally {

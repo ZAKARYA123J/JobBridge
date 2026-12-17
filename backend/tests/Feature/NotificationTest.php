@@ -8,11 +8,13 @@ use App\Models\Organization;
 use App\Models\User;
 use App\OfferStatus;
 use App\OrganizationRole;
+use App\Services\CloudinaryService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class NotificationTest extends TestCase
@@ -31,11 +33,24 @@ class NotificationTest extends TestCase
             'status' => OfferStatus::Published,
             'published_at' => now(),
         ]);
-        $candidate = User::factory()->candidate()->create();
+        $candidate = User::factory()->candidate()->create([
+            'default_cv_path' => 'cvs/saved-cv.pdf',
+            'default_cv_filename' => 'saved-cv.pdf',
+        ]);
+        Storage::disk('local')->put('cvs/saved-cv.pdf', 'saved cv contents');
+        $this->mock(CloudinaryService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('cvUrl')->andReturn(null);
+            $mock->shouldReceive('uploadVideo')->andReturn([
+                'public_id' => 'jobbridge/application-videos/user-1-intro.webm',
+                'version' => 789,
+                'secure_url' => 'https://res.cloudinary.com/demo/video/upload/v789/jobbridge/application-videos/user-1-intro.webm',
+                'resource_type' => 'video',
+            ]);
+        });
         Sanctum::actingAs($candidate);
 
         $this->post('/api/applications/'.$offer->id, [
-            'cv' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+            'video' => UploadedFile::fake()->create('intro.webm', 128, 'video/webm'),
         ], ['Accept' => 'application/json'])->assertCreated();
 
         $this->assertDatabaseCount('notifications', 1);

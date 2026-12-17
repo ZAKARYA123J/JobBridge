@@ -1,8 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
-import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
+import { CandidateProfileGuard, ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { CandidateSetupPage } from './pages/CandidateSetupPage'
+import { CandidateVideoRecordingPage } from './pages/CandidateVideoRecordingPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { CompaniesPage } from './pages/CompaniesPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -40,34 +42,39 @@ export default function App() {
               }
             />
             <Route path="jobs" element={<OffersPage />} />
-            <Route path="trainings" element={<OffersPage presetType="TRAINING" />} />
+            <Route path="internships" element={<OffersPage presetType="INTERNSHIP" />} />
             <Route path="companies" element={<CompaniesPage />} />
             <Route path="offers/:id" element={<OfferDetailPage />} />
 
             <Route element={<ProtectedRoute />}>
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="notifications" element={<NotificationsPage />} />
-              <Route path="messages" element={<MessagesPage />} />
-              <Route path="messages/:conversationId" element={<MessagesPage />} />
-              <Route path="profile" element={<ProfilePage />} />
-            </Route>
+              <Route path="profile/setup" element={<CandidateSetupPage />} />
 
-            <Route element={<ProtectedRoute roles={['CANDIDATE']} />}>
-              <Route path="applications" element={<MyApplicationsPage />} />
-              <Route path="saved" element={<SavedOffersPage />} />
-            </Route>
+              <Route element={<CandidateProfileGuard />}>
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="messages" element={<MessagesPage />} />
+                <Route path="messages/:conversationId" element={<MessagesPage />} />
+                <Route path="profile" element={<ProfilePage />} />
 
-            <Route element={<ProtectedRoute roles={['RECRUITER']} />}>
-              <Route path="recruiter" element={<Navigate to="/dashboard" replace />} />
-              <Route path="recruiter/offers" element={<RecruiterOffersPage />} />
-              <Route path="recruiter/offers/new" element={<OfferFormPage />} />
-              <Route path="recruiter/offers/:id/edit" element={<OfferFormPage />} />
-              <Route path="recruiter/applications" element={<RecruiterApplicationsPage />} />
-            </Route>
+                <Route element={<ProtectedRoute roles={['CANDIDATE']} />}>
+                  <Route path="applications" element={<MyApplicationsPage />} />
+                  <Route path="offers/:id/record-video" element={<CandidateVideoRecordingPage />} />
+                  <Route path="saved" element={<SavedOffersPage />} />
+                </Route>
 
-            <Route element={<ProtectedRoute roles={['ADMIN']} />}>
-              <Route path="admin" element={<AdminDashboardPage />} />
-              <Route path="admin/users" element={<AdminUsersPage />} />
+                <Route element={<ProtectedRoute roles={['RECRUITER']} />}>
+                  <Route path="recruiter" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="recruiter/offers" element={<RecruiterOffersPage />} />
+                  <Route path="recruiter/offers/new" element={<OfferFormPage />} />
+                  <Route path="recruiter/offers/:id/edit" element={<OfferFormPage />} />
+                  <Route path="recruiter/applications" element={<RecruiterApplicationsPage />} />
+                </Route>
+
+                <Route element={<ProtectedRoute roles={['ADMIN']} />}>
+                  <Route path="admin" element={<AdminDashboardPage />} />
+                  <Route path="admin/users" element={<AdminUsersPage />} />
+                </Route>
+              </Route>
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

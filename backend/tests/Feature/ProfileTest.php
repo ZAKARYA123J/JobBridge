@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\UserRole;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -154,5 +158,87 @@ class ProfileTest extends TestCase
     public function test_guest_cannot_view_profile(): void
     {
         $this->getJson('/api/profile')->assertUnauthorized();
+    }
+
+    #[DataProvider('userRoles')]
+    public function test_user_of_every_role_can_upload_profile_photo(UserRole $role): void
+    {
+        Storage::fake('public');
+
+        $user = match ($role) {
+            UserRole::Candidate => User::factory()->candidate()->create(),
+            UserRole::Recruiter => User::factory()->recruiter()->create(),
+            UserRole::Admin => User::factory()->admin()->create(),
+        };
+
+        Sanctum::actingAs($user);
+
+        $response = $this->post('/api/profile/avatar', [
+            'avatar' => UploadedFile::fake()->image('photo.png', 120, 120),
+        ]);
+
+        $path = $user->fresh()->avatar_path;
+        $this->assertNotNull($path);
+
+        $response->assertOk()
+            ->assertJsonPath('data.avatar_url', Storage::disk('public')->url($path));
+        Storage::disk('public')->assertExists($path);
+    }
+
+    public function test_user_can_remove_their_profile_photo(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->candidate()->create();
+
+        Sanctum::actingAs($user);
+
+        $this->post('/api/profile/avatar', [
+            'avatar' => UploadedFile::fake()->image('photo.jpg', 120, 120),
+        ])->assertOk();
+
+        $path = $user->fresh()->avatar_path;
+        $this->assertNotNull($path);
+
+        $this->deleteJson('/api/profile/avatar')
+            ->assertOk()
+            ->assertJsonPath('data.avatar_url', null);
+
+        $this->assertNull($user->fresh()->avatar_path);
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_profile_photo_upload_rejects_a_non_image_file(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->candidate()->create();
+
+        Sanctum::actingAs($user);
+
+        $this->post('/api/profile/avatar', [
+            'avatar' => UploadedFile::fake()->create('notes.txt', 10, 'text/plain'),
+        ])->assertUnprocessable()->assertJsonValidationErrors('avatar');
+
+        $this->assertNull($user->fresh()->avatar_path);
+    }
+
+    public function test_guest_cannot_upload_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        $this->post('/api/profile/avatar', [
+            'avatar' => UploadedFile::fake()->image('photo.png', 120, 120),
+        ])->assertUnauthorized();
+    }
+
+    /**
+     * @return array<string, array<UserRole>>
+     */
+    public static function userRoles(): array
+    {
+        return [
+            'candidate' => [UserRole::Candidate],
+            'recruiter' => [UserRole::Recruiter],
+            'admin' => [UserRole::Admin],
+        ];
     }
 }

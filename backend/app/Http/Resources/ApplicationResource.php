@@ -20,6 +20,7 @@ class ApplicationResource extends JsonResource
             'status_label' => $this->status?->label(),
             'cover_letter' => $this->cover_letter,
             'cv_url' => $this->cv_path ? route('applications.cv', $this) : null,
+            'video_url' => $this->video_url,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
             'offer' => new OfferResource($this->whenLoaded('offer')),

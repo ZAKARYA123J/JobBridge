@@ -48,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar']);
     Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar']);
+    Route::post('/profile/complete', [ProfileController::class, 'completeProfile']);
     Route::post('/profile/cv', [ProfileController::class, 'updateCv']);
     Route::get('/profile/cv', [ProfileController::class, 'downloadCv']);
     Route::delete('/profile/cv', [ProfileController::class, 'destroyCv']);

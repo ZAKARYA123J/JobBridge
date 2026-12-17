@@ -25,7 +25,7 @@ import { roleLabel } from '../../lib/enums'
 
 const publicLinks = [
   { to: '/jobs', labelKey: 'nav.jobs', icon: Briefcase },
-  { to: '/trainings', labelKey: 'nav.trainings', icon: GraduationCap },
+  { to: '/internships', labelKey: 'nav.internships', icon: GraduationCap },
   { to: '/companies', labelKey: 'nav.companies', icon: Building2 },
 ]
 
@@ -176,9 +176,13 @@ export function Navbar() {
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">
-                    {initials(user.name)}
-                  </span>
+                  {user.avatar_url ? (
+                    <img src={user.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200" />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">
+                      {initials(user.name)}
+                    </span>
+                  )}
                   <span className="hidden max-w-28 truncate text-sm font-medium text-slate-700 sm:block">
                     {user.name.split(' ')[0]}
                   </span>

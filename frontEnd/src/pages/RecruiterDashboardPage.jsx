@@ -16,9 +16,10 @@ import { ApplicationStatusBadge } from '../components/applications/ApplicationSt
 import { Badge } from '../components/ui/Badge'
 import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
+import { UserAvatar } from '../components/ui/UserAvatar'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAuthStore } from '../stores/authStore'
-import { formatDate, initials, statusTone } from '../lib/format'
+import { formatDate, statusTone } from '../lib/format'
 import { enumLabel, statusLabel } from '../lib/enums'
 
 export function RecruiterDashboardPage() {
@@ -107,9 +108,12 @@ export function RecruiterDashboardPage() {
                     className="flex items-center justify-between gap-4 px-5 py-4"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
-                        {initials(application.user?.name)}
-                      </span>
+                      <UserAvatar
+                        user={application.user}
+                        name={t('recruiterDashboard.candidate')}
+                        shape="rounded"
+                        className="h-9 w-9 bg-slate-100 text-xs font-bold text-slate-600"
+                      />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-slate-800">
                           {application.user?.name || t('recruiterDashboard.candidate')}

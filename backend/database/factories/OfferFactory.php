@@ -64,6 +64,18 @@ class OfferFactory extends Factory
         return $this->state(fn (array $attributes): array => ['status' => OfferStatus::Closed]);
     }
 
+    public function internship(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'type' => OfferType::Internship,
+            'contract_type' => ContractType::Internship,
+            'experience' => ExperienceLevel::None,
+            'pay_min' => fake()->numberBetween(2000, 4000),
+            'pay_max' => fake()->numberBetween(5000, 8000),
+            'duration_months' => fake()->numberBetween(2, 12),
+        ]);
+    }
+
     public function training(): static
     {
         return $this->state(fn (array $attributes): array => [

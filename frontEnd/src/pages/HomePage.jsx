@@ -25,7 +25,7 @@ export function HomePage() {
   const [cityId, setCityId] = useState('')
   const { data: catalog } = useCatalog()
   const jobsQuery = useOffers({ per_page: 6, type: 'JOB', sort: 'latest' })
-  const trainingsQuery = useOffers({ per_page: 3, type: 'TRAINING', sort: 'latest' })
+  const internshipsQuery = useOffers({ per_page: 3, type: 'INTERNSHIP', sort: 'latest' })
   const popularSearches = t('home.popularSearches', { returnObjects: true })
   const popularTerms = Array.isArray(popularSearches) ? popularSearches : []
 
@@ -123,7 +123,7 @@ export function HomePage() {
     {/* Stats */}
     <dl className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
       <HeroStat icon={Briefcase} value={jobsQuery.data?.meta?.total ?? '—'} label={t('home.statLiveJobs')} />
-      <HeroStat icon={GraduationCap} value={trainingsQuery.data?.meta?.total ?? '—'} label={t('home.statTrainings')} />
+      <HeroStat icon={GraduationCap} value={internshipsQuery.data?.meta?.total ?? '—'} label={t('home.statInternships')} />
       <HeroStat icon={Building2} value={catalog?.organizations?.length ?? '—'} label={t('home.statCompanies')} />
       <HeroStat icon={Users} value="1k+" label={t('home.statCandidates')} />
     </dl>
@@ -154,16 +154,16 @@ export function HomePage() {
       <section className="bg-white py-16">
         <div className="container-page">
           <SectionHeading
-            eyebrow={t('home.trainingEyebrow')}
-            title={t('home.trainingTitle')}
-            description={t('home.trainingDesc')}
-            action={{ to: '/trainings', label: t('home.exploreTrainings') }}
+            eyebrow={t('home.internshipEyebrow')}
+            title={t('home.internshipTitle')}
+            description={t('home.internshipDesc')}
+            action={{ to: '/internships', label: t('home.exploreInternships') }}
           />
-          {trainingsQuery.isLoading ? (
+          {internshipsQuery.isLoading ? (
             <Spinner />
           ) : (
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {trainingsQuery.data?.data?.map((offer) => (
+              {internshipsQuery.data?.data?.map((offer) => (
                 <OfferCard key={offer.id} offer={offer} />
               ))}
             </div>

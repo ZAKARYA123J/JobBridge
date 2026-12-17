@@ -23,17 +23,19 @@ class DashboardController extends Controller
             return response()->json([
                 'role' => UserRole::Candidate->value,
                 'stats' => [
-                    'applications' => $user->applications()->count(),
-                    'saved_offers' => $user->savedOffers()->count(),
-                    'pending_applications' => $user->applications()->where('status', 'PENDING')->count(),
-                    'interviews' => $user->applications()->whereIn('status', ['SHORTLISTED', 'ACCEPTED'])->count(),
+                    'applications' => $user->applications()->withVisibleOffer()->count(),
+                    'saved_offers' => $user->savedOffers()->visible()->count(),
+                    'pending_applications' => $user->applications()->withVisibleOffer()->where('status', 'PENDING')->count(),
+                    'interviews' => $user->applications()->withVisibleOffer()->whereIn('status', ['SHORTLISTED', 'ACCEPTED'])->count(),
                 ],
                 'applications_by_status' => $user->applications()
+                    ->withVisibleOffer()
                     ->select('status', DB::raw('count(*) as total'))
                     ->groupBy('status')
                     ->pluck('total', 'status'),
                 'recent_applications' => ApplicationResource::collection(
                     $user->applications()
+                        ->withVisibleOffer()
                         ->with(['offer.organization', 'offer.city', 'offer.sector'])
                         ->latest()
                         ->limit(5)
@@ -41,6 +43,7 @@ class DashboardController extends Controller
                 ),
                 'saved_offers' => OfferResource::collection(
                     $user->savedOffers()
+                        ->visible()
                         ->with(['organization', 'city', 'sector', 'skills'])
                         ->latest('saved_offers.created_at')
                         ->limit(5)
@@ -53,8 +56,9 @@ class DashboardController extends Controller
             ? Organization::pluck('id')->all()
             : $user->organizations()->pluck('organizations.id')->all();
 
-        $offerQuery = Offer::whereIn('organization_id', $organizationIds);
-        $applicationQuery = Application::whereHas('offer', fn ($query) => $query->whereIn('organization_id', $organizationIds));
+        $offerQuery = Offer::whereIn('organization_id', $organizationIds)->visible();
+        $applicationQuery = Application::withVisibleOffer()
+            ->whereHas('offer', fn ($query) => $query->whereIn('organization_id', $organizationIds));
 
         return response()->json([
             'role' => $user->role?->value,

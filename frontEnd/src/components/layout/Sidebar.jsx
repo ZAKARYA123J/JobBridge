@@ -201,7 +201,7 @@ sections.push({
   title: t('sidebar.discover'),
   items: [
     { to: '/jobs', label: t('nav.jobs'), icon: Briefcase },
-    { to: '/trainings', label: t('nav.trainings'), icon: GraduationCap },
+    { to: '/internships', label: t('nav.internships'), icon: GraduationCap },
     { to: '/companies', label: t('nav.companies'), icon: Building2 },
   ],
 })

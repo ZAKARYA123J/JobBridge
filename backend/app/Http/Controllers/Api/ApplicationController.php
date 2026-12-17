@@ -8,8 +8,10 @@ use App\Http\Requests\ApplyRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
 use App\Models\Offer;
+use App\Models\User;
 use App\Notifications\DatabaseNotifier;
 use App\OfferStatus;
+use App\Services\CloudinaryService;
 use App\UserRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +36,7 @@ class ApplicationController extends Controller
 
         $user = $request->user();
         $query = Application::query()
+            ->withVisibleOffer()
             ->with(['offer.organization', 'offer.city', 'offer.sector', 'user'])
             ->with(['offer' => fn ($query) => $query->withCount('applications')]);
 
@@ -59,7 +62,7 @@ class ApplicationController extends Controller
         )->response();
     }
 
-    public function store(ApplyRequest $request, Offer $offer): JsonResponse
+    public function store(ApplyRequest $request, Offer $offer, CloudinaryService $cloudinary): JsonResponse
     {
         Gate::authorize('create', Application::class);
 
@@ -67,25 +70,20 @@ class ApplicationController extends Controller
         abort_unless($offer->expires_at === null || $offer->expires_at->isFuture(), 403, 'This offer has expired.');
         abort_if($offer->hasApplicationFrom($request->user()->id), 409, 'You have already applied to this offer.');
 
-        if ($request->hasFile('cv')) {
-            $cvPath = $request->file('cv')->store('cvs', 'local');
-        } else {
-            $profileCv = $request->user()->default_cv_path;
-            if (! $request->boolean('use_profile_cv') || ! $profileCv || ! Storage::disk('local')->exists($profileCv)) {
-                throw ValidationException::withMessages([
-                    'cv' => ['Please upload a CV file.'],
-                ]);
-            }
-
-            $extension = pathinfo($profileCv, PATHINFO_EXTENSION) ?: 'pdf';
-            $cvPath = 'cvs/'.Str::random(40).'.'.$extension;
-            Storage::disk('local')->copy($profileCv, $cvPath);
-        }
+        $user = $request->user();
+        $cv = $this->snapshotProfileCv($user, $cloudinary);
+        $video = $cloudinary->uploadVideo($request->file('video'), $user->id);
 
         $application = $offer->applications()->create([
-            'user_id' => $request->user()->id,
-            'cv_path' => $cvPath,
+            'user_id' => $user->id,
+            'cv_path' => $cv['path'],
+            'cv_version' => $cv['version'],
+            'cv_filename' => $cv['filename'],
             'cover_letter' => $request->input('cover_letter'),
+            'video_path' => $video['public_id'],
+            'video_url' => $video['secure_url'],
+            'video_version' => $video['version'],
+            'video_filename' => $request->file('video')->getClientOriginalName(),
             'status' => ApplicationStatus::Pending,
         ]);
 
@@ -141,27 +139,81 @@ class ApplicationController extends Controller
         return new ApplicationResource($application->load(['offer.organization', 'user']));
     }
 
-    public function destroy(Application $application): Response
+    public function destroy(Application $application, CloudinaryService $cloudinary): Response
     {
         Gate::authorize('delete', $application);
 
+        $cloudinary->deleteVideo($application->video_path);
+        $cloudinary->deleteCv($application->cv_path);
         $this->deleteStoredCv($application->cv_path);
         $application->delete();
 
         return response()->noContent();
     }
 
-    public function cv(Application $application): StreamedResponse
+    public function cv(Application $application, CloudinaryService $cloudinary): Response|StreamedResponse
     {
         Gate::authorize('downloadCv', $application);
+
+        $filename = $application->cv_filename
+            ?: 'cv-application-'.$application->id.'.'.pathinfo($application->cv_path ?: '', PATHINFO_EXTENSION);
+
+        $url = $cloudinary->cvUrl($application->cv_path, $application->cv_version);
+        if ($url) {
+            return $cloudinary->download($url, $filename);
+        }
 
         $disk = $this->resolveCvDisk($application->cv_path);
         abort_unless($disk !== null, 404);
 
-        return Storage::disk($disk)->download(
-            $application->cv_path,
-            'cv-application-'.$application->id.'.'.pathinfo($application->cv_path, PATHINFO_EXTENSION)
-        );
+        return Storage::disk($disk)->download($application->cv_path, $filename);
+    }
+
+    /**
+     * @return array{path: string, version: ?int, filename: ?string}
+     */
+    private function snapshotProfileCv(User $user, CloudinaryService $cloudinary): array
+    {
+        $profileCv = $user->default_cv_path;
+
+        if (! $profileCv) {
+            throw ValidationException::withMessages([
+                'cv' => ['Please upload your CV in your profile before applying.'],
+            ]);
+        }
+
+        $filename = $user->default_cv_filename;
+        $sourceUrl = $cloudinary->cvUrl($profileCv, $user->default_cv_version);
+
+        if ($sourceUrl) {
+            $upload = $cloudinary->copyCv($sourceUrl, $user->id, $filename);
+
+            return [
+                'path' => $upload['public_id'],
+                'version' => $upload['version'],
+                'filename' => $filename,
+            ];
+        }
+
+        $disk = null;
+        foreach (['local', 'public'] as $candidateDisk) {
+            if (Storage::disk($candidateDisk)->exists($profileCv)) {
+                $disk = $candidateDisk;
+                break;
+            }
+        }
+
+        if (! $disk) {
+            throw ValidationException::withMessages([
+                'cv' => ['Your saved CV is no longer available. Please upload a new one in your profile.'],
+            ]);
+        }
+
+        $extension = pathinfo($profileCv, PATHINFO_EXTENSION) ?: 'pdf';
+        $path = 'cvs/'.Str::random(40).'.'.$extension;
+        Storage::disk($disk)->copy($profileCv, $path);
+
+        return ['path' => $path, 'version' => null, 'filename' => $filename];
     }
 
     private function resolveCvDisk(?string $path): ?string

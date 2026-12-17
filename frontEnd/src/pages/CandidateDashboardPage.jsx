@@ -16,9 +16,10 @@ import { ApplicationStatusBadge } from '../components/applications/ApplicationSt
 import { PageLoader } from '../components/ui/Spinner'
 import { EmptyState } from '../components/ui/EmptyState'
 import { QueryErrorState } from '../components/ui/QueryErrorState'
+import { UserAvatar } from '../components/ui/UserAvatar'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAuthStore } from '../stores/authStore'
-import { formatDate, initials } from '../lib/format'
+import { formatDate } from '../lib/format'
 import { roleLabel } from '../lib/enums'
 
 const pipelineOrder = ['PENDING', 'REVIEWED', 'SHORTLISTED', 'ACCEPTED', 'REJECTED']
@@ -157,9 +158,11 @@ export function CandidateDashboardPage() {
         <aside className="space-y-6">
           <section className="card p-5">
             <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-sm font-bold text-brand-700">
-                {initials(user?.name)}
-              </span>
+              <UserAvatar
+                user={user}
+                shape="rounded"
+                className="h-12 w-12 bg-brand-100 text-sm font-bold text-brand-700"
+              />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-slate-900">{user?.name}</p>
                 <p className="truncate text-xs text-slate-500">{user?.email}</p>

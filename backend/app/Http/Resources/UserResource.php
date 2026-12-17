@@ -34,6 +34,8 @@ class UserResource extends JsonResource
             'bio' => $this->bio,
             'avatar_url' => $avatarUrl,
             'has_default_cv' => (bool) $this->default_cv_path,
+            'default_cv_filename' => $this->default_cv_filename,
+            'profile_completed' => (bool) $this->profile_completed_at,
             'email_verified_at' => $this->email_verified_at?->toISOString(),
             'role' => $this->role?->value,
             'role_label' => $this->role?->label(),

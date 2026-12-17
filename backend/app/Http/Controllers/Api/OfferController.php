@@ -37,7 +37,7 @@ class OfferController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
-            'type' => ['nullable', Rule::enum(OfferType::class)],
+            'type' => ['nullable', Rule::in(OfferType::selectableValues())],
             'status' => ['nullable', Rule::enum(OfferStatus::class)],
             'city_id' => ['nullable', 'integer'],
             'sector_id' => ['nullable', 'integer'],
@@ -58,6 +58,7 @@ class OfferController extends Controller
         $organizationIds = $user?->organizations()->pluck('organizations.id')->all() ?? [];
 
         $query = Offer::query()
+            ->visible()
             ->with(['organization', 'city', 'sector', 'skills', 'trainingDetail'])
             ->withCount('applications');
 
@@ -115,6 +116,8 @@ class OfferController extends Controller
 
     public function show(Request $request, Offer $offer): OfferResource
     {
+        abort_if($offer->type === OfferType::Training, 404);
+
         $user = $request->user('sanctum');
 
         $isPubliclyVisible = $offer->status === OfferStatus::Published
@@ -190,7 +193,7 @@ class OfferController extends Controller
                 $offer->trainingDetail()->updateOrCreate(['offer_id' => $offer->id], $training);
             }
 
-            if ($offer->type === OfferType::Job) {
+            if ($offer->type !== OfferType::Training) {
                 $offer->trainingDetail()->delete();
             }
         });

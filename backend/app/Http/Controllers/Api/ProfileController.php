@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\CloudinaryService;
 use App\UserRole;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -49,6 +51,41 @@ class ProfileController extends Controller
         return new UserResource($user->load('organizations'));
     }
 
+    public function completeProfile(Request $request): UserResource
+    {
+        $user = $request->user();
+
+        abort_unless($user->role === UserRole::Candidate, 403, 'Only candidates can complete a candidate profile.');
+
+        $data = Validator::make($request->only([
+            'name',
+            'phone',
+            'headline',
+            'location',
+            'website',
+            'bio',
+        ]), [
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'headline' => ['nullable', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'url', 'max:255'],
+            'bio' => ['nullable', 'string', 'max:2000'],
+        ])->validate();
+
+        if (! $user->default_cv_path) {
+            throw ValidationException::withMessages([
+                'cv' => ['Please upload your CV to finish your profile.'],
+            ]);
+        }
+
+        $user->fill($data);
+        $user->profile_completed_at = now();
+        $user->save();
+
+        return new UserResource($user->load('organizations'));
+    }
+
     public function updateAvatar(Request $request): UserResource
     {
         $user = $request->user();
@@ -79,7 +116,7 @@ class ProfileController extends Controller
         return new UserResource($user->load('organizations'));
     }
 
-    public function updateCv(Request $request): UserResource
+    public function updateCv(Request $request, CloudinaryService $cloudinary): UserResource
     {
         $user = $request->user();
 
@@ -87,36 +124,47 @@ class ProfileController extends Controller
             'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
         ]);
 
-        if ($user->default_cv_path) {
-            Storage::disk('local')->delete($user->default_cv_path);
-        }
+        $this->deleteCv($user, $cloudinary);
 
-        $path = $request->file('cv')->store('profile-cvs', 'local');
-        $user->update(['default_cv_path' => $path]);
+        $upload = $cloudinary->uploadCv($request->file('cv'), $user->id);
+
+        $user->update([
+            'default_cv_path' => $upload['public_id'],
+            'default_cv_version' => $upload['version'],
+            'default_cv_filename' => $request->file('cv')->getClientOriginalName(),
+        ]);
 
         return new UserResource($user->load('organizations'));
     }
 
-    public function downloadCv(Request $request): StreamedResponse
+    public function downloadCv(Request $request, CloudinaryService $cloudinary): Response|StreamedResponse
     {
         $user = $request->user();
 
-        abort_unless($user->default_cv_path && Storage::disk('local')->exists($user->default_cv_path), 404);
+        abort_unless($user->default_cv_path, 404);
 
-        return Storage::disk('local')->download(
-            $user->default_cv_path,
-            'profile-cv-'.$user->id.'.'.pathinfo($user->default_cv_path, PATHINFO_EXTENSION)
-        );
+        $url = $cloudinary->cvUrl($user->default_cv_path, $user->default_cv_version);
+        if ($url) {
+            return $cloudinary->download($url, $user->default_cv_filename ?: 'profile-cv.pdf');
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($user->default_cv_path)) {
+                return Storage::disk($disk)->download(
+                    $user->default_cv_path,
+                    $user->default_cv_filename ?: 'profile-cv-'.$user->id.'.'.pathinfo($user->default_cv_path, PATHINFO_EXTENSION)
+                );
+            }
+        }
+
+        abort(404);
     }
 
-    public function destroyCv(Request $request): UserResource
+    public function destroyCv(Request $request, CloudinaryService $cloudinary): UserResource
     {
         $user = $request->user();
 
-        if ($user->default_cv_path) {
-            Storage::disk('local')->delete($user->default_cv_path);
-            $user->update(['default_cv_path' => null]);
-        }
+        $this->deleteCv($user, $cloudinary);
 
         return new UserResource($user->load('organizations'));
     }
@@ -143,7 +191,7 @@ class ProfileController extends Controller
         return response()->noContent();
     }
 
-    public function destroy(Request $request): Response
+    public function destroy(Request $request, CloudinaryService $cloudinary): Response
     {
         $user = $request->user();
 
@@ -163,24 +211,51 @@ class ProfileController extends Controller
             ]);
         }
 
-        foreach ($user->applications()->pluck('cv_path') as $cvPath) {
-            if ($cvPath && $cvPath !== 'cvs/demo-cv.pdf') {
-                Storage::disk('local')->delete($cvPath);
-                Storage::disk('public')->delete($cvPath);
+        foreach ($user->applications as $application) {
+            if ($application->video_path) {
+                $cloudinary->deleteVideo($application->video_path);
+            }
+
+            if ($application->cv_path) {
+                $cloudinary->deleteCv($application->cv_path);
+                foreach (['local', 'public'] as $disk) {
+                    if (Storage::disk($disk)->exists($application->cv_path)) {
+                        Storage::disk($disk)->delete($application->cv_path);
+                    }
+                }
             }
         }
 
+        $this->deleteCv($user, $cloudinary);
+
         if ($user->avatar_path) {
             Storage::disk('public')->delete($user->avatar_path);
-        }
-
-        if ($user->default_cv_path) {
-            Storage::disk('local')->delete($user->default_cv_path);
         }
 
         $user->tokens()->delete();
         $user->delete();
 
         return response()->noContent();
+    }
+
+    private function deleteCv(User $user, CloudinaryService $cloudinary): void
+    {
+        if (! $user->default_cv_path) {
+            return;
+        }
+
+        $cloudinary->deleteCv($user->default_cv_path);
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($user->default_cv_path)) {
+                Storage::disk($disk)->delete($user->default_cv_path);
+            }
+        }
+
+        $user->update([
+            'default_cv_path' => null,
+            'default_cv_version' => null,
+            'default_cv_filename' => null,
+        ]);
     }
 }

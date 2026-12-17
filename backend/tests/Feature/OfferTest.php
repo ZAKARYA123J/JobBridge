@@ -243,4 +243,106 @@ class OfferTest extends TestCase
         $this->deleteJson('/api/offers/'.$offer->id)->assertNoContent();
         $this->assertSoftDeleted('offers', ['id' => $offer->id]);
     }
+
+    public function test_catalog_only_exposes_job_and_internship_offer_types(): void
+    {
+        $types = $this->getJson('/api/catalog')->assertOk()->json('types');
+
+        $this->assertSame([
+            ['value' => 'JOB', 'label' => 'Job'],
+            ['value' => 'INTERNSHIP', 'label' => 'Internship'],
+        ], $types);
+    }
+
+    public function test_recruiter_can_create_an_internship_offer(): void
+    {
+        $organization = Organization::factory()->create();
+        $recruiter = User::factory()->recruiter()->create();
+        $organization->users()->attach($recruiter, ['role' => OrganizationRole::Owner->value]);
+        Sanctum::actingAs($recruiter);
+
+        $response = $this->postJson('/api/offers', [
+            'organization_id' => $organization->id,
+            'type' => 'INTERNSHIP',
+            'title' => 'Stage Développeur Laravel',
+            'contract_type' => 'INTERNSHIP',
+            'duration_months' => 6,
+            'status' => 'PUBLISHED',
+        ])->assertCreated()->assertJsonPath('data.type', 'INTERNSHIP');
+
+        $this->assertDatabaseHas('offers', [
+            'id' => $response->json('data.id'),
+            'type' => 'INTERNSHIP',
+            'contract_type' => 'INTERNSHIP',
+        ]);
+    }
+
+    public function test_store_rejects_training_offer_type(): void
+    {
+        $organization = Organization::factory()->create();
+        $recruiter = User::factory()->recruiter()->create();
+        $organization->users()->attach($recruiter, ['role' => OrganizationRole::Owner->value]);
+        Sanctum::actingAs($recruiter);
+
+        $this->postJson('/api/offers', [
+            'organization_id' => $organization->id,
+            'type' => 'TRAINING',
+            'title' => 'Legacy Training Offer',
+        ])->assertUnprocessable()->assertJsonValidationErrors('type');
+
+        $this->assertDatabaseMissing('offers', ['title' => 'Legacy Training Offer']);
+    }
+
+    public function test_index_filters_by_internship_type(): void
+    {
+        $internship = Offer::factory()->internship()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $response = $this->getJson('/api/offers?type=INTERNSHIP&per_page=50')->assertOk();
+        $ids = collect($response->json('data'))->pluck('id');
+
+        $this->assertSame([$internship->id], $ids->all());
+    }
+
+    public function test_index_rejects_training_type_filter(): void
+    {
+        $this->getJson('/api/offers?type=TRAINING')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('type');
+    }
+
+    public function test_index_hides_legacy_training_offers(): void
+    {
+        $job = Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        $training = Offer::factory()->training()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $ids = collect($this->getJson('/api/offers?per_page=50')->assertOk()->json('data'))->pluck('id');
+
+        $this->assertContains($job->id, $ids->all());
+        $this->assertNotContains($training->id, $ids->all());
+        $this->assertDatabaseHas('offers', ['id' => $training->id, 'type' => 'TRAINING']);
+    }
+
+    public function test_show_hides_legacy_training_offers(): void
+    {
+        $training = Offer::factory()->training()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $this->getJson('/api/offers/'.$training->id)->assertNotFound();
+        $this->assertDatabaseHas('offers', ['id' => $training->id, 'type' => 'TRAINING']);
+    }
 }

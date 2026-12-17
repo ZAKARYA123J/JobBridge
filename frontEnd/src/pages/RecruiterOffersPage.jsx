@@ -199,7 +199,7 @@ export function RecruiterOffersPage() {
                         <td className="px-4 py-3.5">
                           <Badge
                             tone={
-                              offer.type === 'TRAINING'
+                              offer.type === 'INTERNSHIP'
                                 ? 'bg-accent-50 text-accent-700 ring-accent-200'
                                 : 'bg-brand-50 text-brand-700 ring-brand-200'
                             }

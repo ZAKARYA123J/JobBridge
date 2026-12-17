@@ -12,8 +12,6 @@ use App\Models\Skill;
 use App\OfferStatus;
 use App\OfferType;
 use App\PayPeriod;
-use App\TrainingFormat;
-use App\TrainingLevel;
 use App\WorkMode;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -67,11 +65,11 @@ class OfferSeeder extends Seeder
         'Technicien Agricole',
         'Responsable Tourisme',
         'Réceptionniste Hôtel',
-        'Formation Développeur Web Full Stack',
-        'Formation Data Analyst',
-        'Formation en Cybersécurité',
-        'Formation Gestion de Projet Agile',
-        'Formation Marketing Digital',
+        'Stage Développeur Web Full Stack',
+        'Stage Data Analyst',
+        'Stage en Cybersécurité',
+        'Stage Gestion de Projet Agile',
+        'Stage Marketing Digital',
     ];
 
     public function run(): void
@@ -88,7 +86,7 @@ class OfferSeeder extends Seeder
                 continue;
             }
 
-            $isTraining = str_starts_with($title, 'Formation');
+            $isInternship = str_starts_with($title, 'Stage');
             $status = $index % 13 === 0 ? OfferStatus::Draft : ($index % 17 === 0 ? OfferStatus::Closed : OfferStatus::Published);
             $organization = $organizations[$index % $organizations->count()];
             $city = $cities[$index % $cities->count()];
@@ -98,16 +96,16 @@ class OfferSeeder extends Seeder
                 'organization_id' => $organization->id,
                 'title' => $title,
                 'slug' => $slug,
-                'type' => $isTraining ? OfferType::Training : OfferType::Job,
+                'type' => $isInternship ? OfferType::Internship : OfferType::Job,
                 'summary' => fake()->sentence(12),
                 'description' => fake()->paragraphs(4, true),
-                'contract_type' => $isTraining ? null : fake()->randomElement(ContractType::cases()),
+                'contract_type' => $isInternship ? ContractType::Internship : fake()->randomElement(ContractType::cases()),
                 'work_mode' => fake()->randomElement(WorkMode::cases()),
-                'experience' => $isTraining ? ExperienceLevel::None : fake()->randomElement(ExperienceLevel::cases()),
-                'pay_min' => $isTraining ? null : fake()->numberBetween(4000, 12000),
-                'pay_max' => $isTraining ? null : fake()->numberBetween(13000, 25000),
-                'pay_period' => $isTraining ? null : PayPeriod::Month,
-                'duration_months' => $isTraining ? fake()->numberBetween(2, 12) : null,
+                'experience' => $isInternship ? ExperienceLevel::None : fake()->randomElement(ExperienceLevel::cases()),
+                'pay_min' => $isInternship ? fake()->numberBetween(2000, 5000) : fake()->numberBetween(4000, 12000),
+                'pay_max' => $isInternship ? fake()->numberBetween(5000, 9000) : fake()->numberBetween(13000, 25000),
+                'pay_period' => PayPeriod::Month,
+                'duration_months' => $isInternship ? fake()->numberBetween(2, 12) : null,
                 'city_id' => $city->id,
                 'sector_id' => $sector->id,
                 'status' => $status,
@@ -120,20 +118,6 @@ class OfferSeeder extends Seeder
                 $offer->skills()->sync(fake()->randomElements($skillIds, min(5, count($skillIds))));
             }
 
-            if ($isTraining) {
-                $offer->trainingDetail()->create([
-                    'provider' => $organization->name,
-                    'format' => fake()->randomElement(TrainingFormat::cases()),
-                    'level' => fake()->randomElement(TrainingLevel::cases()),
-                    'duration_hours' => fake()->numberBetween(40, 400),
-                    'price' => fake()->randomFloat(2, 0, 9000),
-                    'is_free' => $index % 2 === 0,
-                    'certificate' => true,
-                    'start_date' => now()->addDays(15),
-                    'end_date' => now()->addDays(90),
-                    'enrollment_url' => $organization->website,
-                ]);
-            }
         }
     }
 }

@@ -18,9 +18,10 @@ import { StatCard } from '../components/dashboard/StatCard'
 import { Badge } from '../components/ui/Badge'
 import { QueryErrorState } from '../components/ui/QueryErrorState'
 import { PageLoader } from '../components/ui/Spinner'
+import { UserAvatar } from '../components/ui/UserAvatar'
 import { useAdminDashboard } from '../hooks/useAdmin'
 import { useAuthStore } from '../stores/authStore'
-import { formatDate, formatMonth, formatNumber, initials } from '../lib/format'
+import { formatDate, formatMonth, formatNumber } from '../lib/format'
 import { roleLabel, statusLabel } from '../lib/enums'
 
 const roleTone = {
@@ -219,9 +220,11 @@ export function AdminDashboardPage() {
               {recentUsers.map((member) => (
                 <li key={member.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
-                      {initials(member.name)}
-                    </span>
+                    <UserAvatar
+                      user={member}
+                      shape="rounded"
+                      className="h-9 w-9 bg-slate-100 text-xs font-bold text-slate-600"
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-800">{member.name}</p>
                       <p className="truncate text-xs text-slate-500">{member.email}</p>

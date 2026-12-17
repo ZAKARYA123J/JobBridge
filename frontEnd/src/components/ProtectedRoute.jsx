@@ -17,6 +17,17 @@ export function ProtectedRoute({ roles }) {
   return <Outlet />
 }
 
+export function CandidateProfileGuard() {
+  const user = useAuthStore((state) => state.user)
+  const location = useLocation()
+
+  if (user?.role === 'CANDIDATE' && user.profile_completed === false) {
+    return <Navigate to="/profile/setup" replace state={{ from: location.pathname + location.search }} />
+  }
+
+  return <Outlet />
+}
+
 export function PublicOnlyRoute({ children }) {
   const user = useAuthStore((state) => state.user)
   const token = useAuthStore((state) => state.token)

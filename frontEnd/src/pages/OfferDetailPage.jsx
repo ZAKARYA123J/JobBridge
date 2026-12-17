@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Bookmark,
@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  GraduationCap,
   MapPin,
   MessageSquare,
   Send,
@@ -28,7 +27,6 @@ import { useAuthStore } from '../stores/authStore'
 import {
   cn,
   formatDate,
-  formatNumber,
   formatSalary,
   statusTone,
   timeAgo,
@@ -40,12 +38,26 @@ export function OfferDetailPage() {
   const { t } = useTranslation()
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const user = useAuthStore((state) => state.user)
   const offerQuery = useOffer(id)
   const toggleSaved = useToggleSavedOffer()
   const startConversation = useStartConversation()
-  const [applyOpen, setApplyOpen] = useState(false)
+  const [applyOpen, setApplyOpen] = useState(Boolean(location.state?.applicationVideo))
+  const [applicationVideo, setApplicationVideo] = useState(location.state?.applicationVideo ?? null)
   const offer = offerQuery.data
+
+  useEffect(() => {
+    if (!location.state?.applicationVideo) return
+    // The recording is now held by the form. Drop it from history so a refresh
+    // or back navigation cannot reopen the modal with a stale file.
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.pathname, location.state, navigate])
+
+  const closeApplyModal = useCallback(() => {
+    setApplyOpen(false)
+    setApplicationVideo(null)
+  }, [])
 
   if (offerQuery.isLoading) return <PageLoader />
 
@@ -65,7 +77,7 @@ export function OfferDetailPage() {
     )
   }
 
-  const isTraining = offer.type === 'TRAINING'
+  const isInternship = offer.type === 'INTERNSHIP'
   const isOwner = user && offer.organization && user.organizations?.some((org) => org.id === offer.organization.id)
   const isAdmin = user?.role === 'ADMIN'
   const canSave = user && user.role === 'CANDIDATE'
@@ -85,7 +97,7 @@ export function OfferDetailPage() {
       navigate('/login', { state: { from: `/offers/${offer.id}` } })
       return
     }
-    setApplyOpen(true)
+    navigate(`/offers/${offer.id}/record-video`)
   }
 
   async function handleMessageRecruiter() {
@@ -105,11 +117,11 @@ export function OfferDetailPage() {
   return (
     <div className="container-page py-8">
       <Link
-        to={isTraining ? '/trainings' : '/jobs'}
+        to={isInternship ? '/internships' : '/jobs'}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-brand-600"
       >
         <ArrowLeft className="h-4 w-4" />
-        {isTraining ? t('offerDetail.backToTrainings') : t('offerDetail.backToJobs')}
+        {isInternship ? t('offerDetail.backToInternships') : t('offerDetail.backToJobs')}
       </Link>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -117,9 +129,9 @@ export function OfferDetailPage() {
           <div className="card overflow-hidden">
             <div className="border-b border-slate-100 bg-gradient-to-br from-slate-50 to-white p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={isTraining ? 'bg-accent-50 text-accent-700 ring-accent-200' : 'bg-brand-50 text-brand-700 ring-brand-200'}>
-                  {isTraining
-                    ? t('offerDetail.trainingProgram')
+                <Badge tone={isInternship ? 'bg-accent-50 text-accent-700 ring-accent-200' : 'bg-brand-50 text-brand-700 ring-brand-200'}>
+                  {isInternship
+                    ? enumLabel(t, 'offerType', offer.type, offer.type_label) || t('offerDetail.internship')
                     : enumLabel(t, 'contractType', offer.contract_type, offer.contract_type_label) ||
                       t('offerDetail.job')}
                 </Badge>
@@ -166,9 +178,7 @@ export function OfferDetailPage() {
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <p className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 ring-1 ring-slate-200">
-                  {isTraining
-                    ? offer.training_detail?.provider || t('offerDetail.trainingProgram')
-                    : formatSalary(offer)}
+                  {formatSalary(offer)}
                 </p>
                 {offer.experience ? (
                   <p className="rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
@@ -193,7 +203,7 @@ export function OfferDetailPage() {
 
               <section className="mt-7">
                 <h2 className="text-lg font-semibold text-slate-900">
-                  {isTraining ? t('offerDetail.aboutTraining') : t('offerDetail.aboutRole')}
+                  {isInternship ? t('offerDetail.aboutInternship') : t('offerDetail.aboutRole')}
                 </h2>
                 <div className="prose-job mt-3">
                   {(offer.description || t('offerDetail.noDescription'))
@@ -219,10 +229,6 @@ export function OfferDetailPage() {
                     ))}
                   </div>
                 </section>
-              ) : null}
-
-              {isTraining && offer.training_detail ? (
-                <TrainingDetails detail={offer.training_detail} />
               ) : null}
 
               <section className="mt-8 border-t border-slate-100 pt-6">
@@ -262,7 +268,7 @@ export function OfferDetailPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
               >
                 <Send className="h-4 w-4" />
-                {isTraining ? t('offerDetail.enrollApply') : t('offerDetail.applyNow')}
+                {t('offerDetail.applyNow')}
               </button>
             ) : user ? (
               <div className="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-600 ring-1 ring-slate-200">
@@ -379,66 +385,7 @@ export function OfferDetailPage() {
         </aside>
       </div>
 
-      <ApplyModal open={applyOpen} onClose={() => setApplyOpen(false)} offer={offer} />
+      <ApplyModal open={applyOpen} initialVideo={applicationVideo} onClose={closeApplyModal} offer={offer} />
     </div>
-  )
-}
-
-function TrainingDetails({ detail }) {
-  const { t } = useTranslation()
-  const items = [
-    { label: t('offerDetail.format'), value: enumLabel(t, 'trainingFormat', detail.format, detail.format_label) },
-    { label: t('offerDetail.level'), value: enumLabel(t, 'trainingLevel', detail.level, detail.level_label) },
-    {
-      label: t('offerDetail.duration'),
-      value: detail.duration_hours ? t('offerDetail.hours', { count: detail.duration_hours }) : null,
-    },
-    {
-      label: t('offerDetail.price'),
-      value: detail.is_free
-        ? t('offerDetail.free')
-        : detail.price
-          ? `${formatNumber(detail.price)} ${t('common.currencyMad')}`
-          : null,
-    },
-    {
-      label: t('offerDetail.certificate'),
-      value: detail.certificate ? t('offerDetail.certificateIncluded') : t('offerDetail.certificateNotIncluded'),
-    },
-    {
-      label: t('offerDetail.dates'),
-      value:
-        detail.start_date && detail.end_date
-          ? `${formatDate(detail.start_date)} → ${formatDate(detail.end_date)}`
-          : null,
-    },
-  ].filter((item) => item.value)
-
-  return (
-    <section className="mt-8 rounded-2xl border border-accent-200 bg-accent-50/50 p-5">
-      <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-        <GraduationCap className="h-5 w-5 text-accent-600" />
-        {t('offerDetail.trainingInfo')}
-      </h2>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-        {items.map((item) => (
-          <div key={item.label} className="rounded-xl bg-white px-3.5 py-2.5 ring-1 ring-accent-100">
-            <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{item.label}</dt>
-            <dd className="mt-0.5 text-sm font-medium text-slate-800">{item.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {detail.enrollment_url ? (
-        <a
-          href={detail.enrollment_url}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-700 hover:text-accent-800"
-        >
-          {t('offerDetail.moreAboutTraining')}
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      ) : null}
-    </section>
   )
 }

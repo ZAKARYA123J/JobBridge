@@ -30,6 +30,10 @@ class ConversationController extends Controller
                 $query->where('candidate_id', $user->id)
                     ->orWhere('recruiter_id', $user->id);
             })
+            ->where(function ($query): void {
+                $query->whereNull('offer_id')
+                    ->orWhereHas('offer', fn ($offerQuery) => $offerQuery->visible());
+            })
             ->withCount([
                 'messages as unread_count' => fn ($query) => $query
                     ->where('sender_id', '!=', $user->id)
@@ -64,6 +68,7 @@ class ConversationController extends Controller
                 $recruiterId = $participant->id;
             } else {
                 $offer = Offer::query()
+                    ->visible()
                     ->with('organization.users')
                     ->findOrFail($data['offer_id']);
 

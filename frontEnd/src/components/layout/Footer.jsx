@@ -28,7 +28,7 @@ export function Footer() {
           title={t('footer.explore')}
           links={[
             { to: '/jobs', label: t('footer.findJob') },
-            { to: '/trainings', label: t('footer.trainingPrograms') },
+            { to: '/internships', label: t('footer.internships') },
             { to: '/companies', label: t('footer.companies') },
           ]}
         />

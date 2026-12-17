@@ -25,7 +25,7 @@ export function OffersPage({ presetType = '' }) {
   useEffect(() => {
     if (presetType) {
       if (filters.type !== presetType) setFilters({ type: presetType })
-    } else if (filters.type === 'TRAINING') {
+    } else if (filters.type && !['JOB', 'INTERNSHIP'].includes(filters.type)) {
       setFilters({ type: '' })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,7 +51,7 @@ export function OffersPage({ presetType = '' }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
-  const isTraining = presetType === 'TRAINING' || filters.type === 'TRAINING'
+  const isInternship = presetType === 'INTERNSHIP' || filters.type === 'INTERNSHIP'
   const offers = offersQuery.data?.data || []
   const meta = offersQuery.data?.meta
   const activeCount = countActiveFilters(filters)
@@ -73,13 +73,13 @@ export function OffersPage({ presetType = '' }) {
       <div className="border-b border-slate-200 bg-white">
         <div className="container-page py-10">
           <p className="text-xs font-bold uppercase tracking-wider text-brand-600">
-            {isTraining ? t('offers.trainingEyebrow') : t('offers.jobEyebrow')}
+            {isInternship ? t('offers.internshipEyebrow') : t('offers.jobEyebrow')}
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-            {isTraining ? t('offers.trainingTitle') : t('offers.jobTitle')}
+            {isInternship ? t('offers.internshipTitle') : t('offers.jobTitle')}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-500">
-            {isTraining ? t('offers.trainingDesc') : t('offers.jobDesc')}
+            {isInternship ? t('offers.internshipDesc') : t('offers.jobDesc')}
           </p>
         </div>
       </div>

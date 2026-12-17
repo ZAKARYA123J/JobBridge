@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, ExternalLink, FileText, Trash2 } from 'lucide-react'
+import { Download, ExternalLink, FileText, Trash2, Video } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { ApplicationStatusBadge } from '../components/applications/ApplicationStatusBadge'
@@ -172,6 +172,17 @@ export function MyApplicationsPage() {
                         <Download className="h-3.5 w-3.5" />
                         {downloadingId === application.id ? t('myApplications.preparing') : t('myApplications.myCv')}
                       </button>
+                    ) : null}
+                    {application.video_url ? (
+                      <a
+                        href={application.video_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        {t('myApplications.video')}
+                      </a>
                     ) : null}
                     {application.status !== 'ACCEPTED' && application.status !== 'REJECTED' ? (
                       <button

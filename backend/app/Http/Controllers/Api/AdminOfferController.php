@@ -19,11 +19,12 @@ class AdminOfferController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(OfferStatus::class)],
-            'type' => ['nullable', Rule::enum(OfferType::class)],
+            'type' => ['nullable', Rule::in(OfferType::selectableValues())],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         $query = Offer::query()
+            ->visible()
             ->with(['organization', 'city', 'sector'])
             ->withCount('applications');
 

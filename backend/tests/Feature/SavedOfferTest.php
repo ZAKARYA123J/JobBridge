@@ -68,6 +68,29 @@ class SavedOfferTest extends TestCase
         $this->assertSame([$offer->id], $ids->all());
     }
 
+    public function test_saved_offers_index_hides_legacy_training_offers(): void
+    {
+        $candidate = User::factory()->candidate()->create();
+        $job = Offer::factory()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        $training = Offer::factory()->training()->create([
+            'status' => OfferStatus::Published,
+            'published_at' => now(),
+        ]);
+        $candidate->savedOffers()->attach([$job->id, $training->id]);
+        Sanctum::actingAs($candidate);
+
+        $ids = collect($this->getJson('/api/saved-offers')->assertOk()->json('data'))->pluck('id');
+
+        $this->assertSame([$job->id], $ids->all());
+        $this->assertDatabaseHas('saved_offers', [
+            'user_id' => $candidate->id,
+            'offer_id' => $training->id,
+        ]);
+    }
+
     public function test_guest_cannot_access_saved_offers(): void
     {
         $this->getJson('/api/saved-offers')->assertUnauthorized();

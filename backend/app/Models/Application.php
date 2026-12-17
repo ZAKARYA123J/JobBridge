@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\ApplicationStatus;
 use Database\Factories\ApplicationFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +20,13 @@ class Application extends Model
         'offer_id',
         'user_id',
         'cv_path',
+        'cv_version',
+        'cv_filename',
         'cover_letter',
+        'video_path',
+        'video_url',
+        'video_version',
+        'video_filename',
         'status',
     ];
 
@@ -40,5 +48,11 @@ class Application extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    #[Scope]
+    protected function withVisibleOffer(Builder $query): Builder
+    {
+        return $query->whereHas('offer', fn (Builder $builder): Builder => $builder->visible());
     }
 }

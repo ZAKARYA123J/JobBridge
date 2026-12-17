@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -63,6 +64,42 @@ class AdminUserManagementTest extends TestCase
         $this->getJson('/api/admin/users?role=RECRUITER')
             ->assertOk()
             ->assertJsonPath('data.0.organizations_count', 1);
+    }
+
+    public function test_admin_user_responses_include_profile_photo_urls(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->admin()->create();
+        $candidate = User::factory()->candidate()->create([
+            'name' => 'Photo Candidate',
+            'email' => 'photo.candidate@example.com',
+            'avatar_path' => 'avatars/candidate.png',
+        ]);
+        $noPhoto = User::factory()->candidate()->create(['name' => 'No Photo']);
+        Sanctum::actingAs($admin);
+
+        $expectedUrl = Storage::disk('public')->url('avatars/candidate.png');
+
+        $this->getJson('/api/admin/users?search=photo.candidate')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $candidate->id)
+            ->assertJsonPath('data.0.avatar_url', $expectedUrl);
+
+        $this->putJson('/api/admin/users/'.$candidate->id, [
+            'name' => $candidate->name,
+            'role' => $candidate->role->value,
+        ])->assertOk()
+            ->assertJsonPath('data.avatar_url', $expectedUrl);
+
+        $this->putJson('/api/admin/users/'.$noPhoto->id, [
+            'name' => $noPhoto->name,
+            'role' => $noPhoto->role->value,
+        ])->assertOk()
+            ->assertJsonPath('data.avatar_url', null);
+
+        $this->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $candidate->id, 'avatar_url' => $expectedUrl]);
     }
 
     public function test_admin_can_create_a_user(): void

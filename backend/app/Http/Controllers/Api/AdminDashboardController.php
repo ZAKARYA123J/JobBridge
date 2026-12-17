@@ -24,12 +24,15 @@ class AdminDashboardController extends Controller
             ->groupBy('role')
             ->pluck('total', 'role');
 
-        $offersByStatus = Offer::query()
+        $offerQuery = Offer::query()->visible();
+        $applicationQuery = Application::query()->withVisibleOffer();
+
+        $offersByStatus = (clone $offerQuery)
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $applicationsByStatus = Application::query()
+        $applicationsByStatus = (clone $applicationQuery)
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -43,15 +46,15 @@ class AdminDashboardController extends Controller
                     'admins' => (int) ($usersByRole[UserRole::Admin->value] ?? 0),
                 ],
                 'offers' => [
-                    'total' => Offer::count(),
+                    'total' => (clone $offerQuery)->count(),
                     'published' => (int) ($offersByStatus[OfferStatus::Published->value] ?? 0),
                     'draft' => (int) ($offersByStatus[OfferStatus::Draft->value] ?? 0),
                     'closed' => (int) ($offersByStatus[OfferStatus::Closed->value] ?? 0),
                     'by_status' => $this->statusBreakdown(OfferStatus::cases(), $offersByStatus),
                 ],
                 'applications' => [
-                    'total' => Application::count(),
-                    'pending' => Application::where('status', ApplicationStatus::Pending)->count(),
+                    'total' => (clone $applicationQuery)->count(),
+                    'pending' => (clone $applicationQuery)->where('status', ApplicationStatus::Pending)->count(),
                     'by_status' => $this->statusBreakdown(ApplicationStatus::cases(), $applicationsByStatus),
                 ],
                 'organizations' => Organization::count(),

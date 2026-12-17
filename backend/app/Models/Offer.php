@@ -122,6 +122,13 @@ class Offer extends Model
         });
     }
 
+    /** Legacy training offers are retained in storage but hidden from the UI. */
+    #[Scope]
+    protected function visible(Builder $query): Builder
+    {
+        return $query->where('type', '!=', OfferType::Training);
+    }
+
     public static function generateSlug(string $title): string
     {
         $base = Str::slug($title) ?: 'offer';

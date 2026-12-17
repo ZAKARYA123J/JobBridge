@@ -24,8 +24,7 @@ class ApplyRequest extends FormRequest
     {
         return [
             'cover_letter' => ['nullable', 'string', 'max:5000'],
-            'cv' => ['required_unless:use_profile_cv,1,true', 'nullable', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
-            'use_profile_cv' => ['sometimes', 'boolean'],
+            'video' => ['required', 'file', 'mimes:mp4,mov,webm,ogv', 'max:25600'],
         ];
     }
 }

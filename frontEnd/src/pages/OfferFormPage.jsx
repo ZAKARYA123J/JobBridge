@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Building2, Check, Loader2, Save, Sparkles } from 'lucide-react'
+import { ArrowLeft, Building2, Check, Loader2, Save } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { PageLoader } from '../components/ui/Spinner'
@@ -11,19 +11,6 @@ import { useAuthStore } from '../stores/authStore'
 import { getErrorMessage } from '../lib/api'
 import { cn } from '../lib/format'
 import { localizeOptions } from '../lib/enums'
-
-const emptyTraining = {
-  provider: '',
-  format: '',
-  level: '',
-  duration_hours: '',
-  price: '',
-  is_free: false,
-  certificate: false,
-  start_date: '',
-  end_date: '',
-  enrollment_url: '',
-}
 
 const initialForm = {
   organization_id: '',
@@ -43,7 +30,6 @@ const initialForm = {
   status: 'DRAFT',
   expires_at: '',
   skills: [],
-  training: { ...emptyTraining },
 }
 
 function toNumber(value) {
@@ -87,7 +73,7 @@ export function OfferFormPage() {
       const offer = offerQuery.data
       setForm({
         organization_id: String(offer.organization_id ?? offer.organization?.id ?? ''),
-        type: offer.type || 'JOB',
+        type: offer.type === 'TRAINING' ? 'JOB' : offer.type || 'JOB',
         title: offer.title || '',
         summary: offer.summary || '',
         description: offer.description || '',
@@ -103,20 +89,6 @@ export function OfferFormPage() {
         status: offer.status || 'DRAFT',
         expires_at: offer.expires_at ? offer.expires_at.slice(0, 10) : '',
         skills: offer.skills?.map((skill) => skill.id) || [],
-        training: offer.training_detail
-          ? {
-              provider: offer.training_detail.provider || '',
-              format: offer.training_detail.format || '',
-              level: offer.training_detail.level || '',
-              duration_hours: offer.training_detail.duration_hours ?? '',
-              price: offer.training_detail.price ?? '',
-              is_free: Boolean(offer.training_detail.is_free),
-              certificate: Boolean(offer.training_detail.certificate),
-              start_date: offer.training_detail.start_date || '',
-              end_date: offer.training_detail.end_date || '',
-              enrollment_url: offer.training_detail.enrollment_url || '',
-            }
-          : { ...emptyTraining },
       })
       setInitialized(true)
     }
@@ -124,13 +96,6 @@ export function OfferFormPage() {
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
-  }
-
-  function updateTraining(field, value) {
-    setForm((current) => ({
-      ...current,
-      training: { ...current.training, [field]: value },
-    }))
   }
 
   function toggleSkill(skillId) {
@@ -167,51 +132,31 @@ export function OfferFormPage() {
       toast.error(t('offerForm.salaryError'))
       return
     }
-    if (form.type === 'TRAINING' && form.training.start_date && form.training.end_date && form.training.end_date < form.training.start_date) {
-      toast.error(t('offerForm.trainingDateError'))
-      return
-    }
     const todayIso = new Date().toISOString().slice(0, 10)
     if (!isEdit && form.expires_at && form.expires_at < todayIso) {
       toast.error(t('offerForm.deadlinePastError'))
       return
     }
 
-    const isTraining = form.type === 'TRAINING'
+    const isInternship = form.type === 'INTERNSHIP'
     const payload = {
       organization_id: Number(form.organization_id),
       type: form.type,
       title: form.title.trim(),
       summary: form.summary || null,
       description: form.description || null,
-      contract_type: isTraining ? null : form.contract_type || null,
+      contract_type: isInternship ? 'INTERNSHIP' : form.contract_type || null,
       work_mode: form.work_mode || null,
       experience: form.experience || null,
-      pay_min: isTraining ? null : toNumber(form.pay_min),
-      pay_max: isTraining ? null : toNumber(form.pay_max),
-      pay_period: isTraining || (!form.pay_min && !form.pay_max) ? null : form.pay_period,
-      duration_months: isTraining ? toInt(form.duration_months) : null,
+      pay_min: toNumber(form.pay_min),
+      pay_max: toNumber(form.pay_max),
+      pay_period: !form.pay_min && !form.pay_max ? null : form.pay_period,
+      duration_months: isInternship ? toInt(form.duration_months) : null,
       city_id: toInt(form.city_id),
       sector_id: toInt(form.sector_id),
       status: form.status,
       expires_at: form.expires_at || null,
       skills: form.skills,
-    }
-
-    if (isTraining) {
-      const training = form.training
-      payload.training = {
-        provider: training.provider || null,
-        format: training.format || null,
-        level: training.level || null,
-        duration_hours: toInt(training.duration_hours),
-        price: training.is_free ? 0 : toNumber(training.price),
-        is_free: Boolean(training.is_free),
-        certificate: Boolean(training.certificate),
-        start_date: training.start_date || null,
-        end_date: training.end_date || null,
-        enrollment_url: training.enrollment_url || null,
-      }
     }
 
     try {
@@ -248,7 +193,7 @@ export function OfferFormPage() {
     )
   }
 
-  const isTraining = form.type === 'TRAINING'
+  const isInternship = form.type === 'INTERNSHIP'
   const saving = createOffer.isPending || updateOffer.isPending
 
   return (
@@ -286,10 +231,10 @@ export function OfferFormPage() {
                   description={t('offerForm.jobOfferDesc')}
                 />
                 <TypeButton
-                  active={form.type === 'TRAINING'}
-                  onClick={() => update('type', 'TRAINING')}
-                  title={t('offerForm.training')}
-                  description={t('offerForm.trainingDesc')}
+                  active={form.type === 'INTERNSHIP'}
+                  onClick={() => update('type', 'INTERNSHIP')}
+                  title={t('offerForm.internshipOffer')}
+                  description={t('offerForm.internshipOfferDesc')}
                 />
               </div>
             </div>
@@ -305,8 +250,8 @@ export function OfferFormPage() {
                 value={form.title}
                 onChange={(event) => update('title', event.target.value)}
                 placeholder={
-                  isTraining
-                    ? t('offerForm.titlePlaceholderTraining')
+                  isInternship
+                    ? t('offerForm.titlePlaceholderInternship')
                     : t('offerForm.titlePlaceholderJob')
                 }
                 className="field-input"
@@ -338,8 +283,8 @@ export function OfferFormPage() {
                 value={form.description}
                 onChange={(event) => update('description', event.target.value)}
                 placeholder={
-                  isTraining
-                    ? t('offerForm.descriptionPlaceholderTraining')
+                  isInternship
+                    ? t('offerForm.descriptionPlaceholderInternship')
                     : t('offerForm.descriptionPlaceholderJob')
                 }
                 className="field-textarea"
@@ -382,7 +327,7 @@ export function OfferFormPage() {
                 placeholder={t('offerForm.selectLevel')}
                 options={localizeOptions(t, 'experienceLevel', catalog?.experience_levels)}
               />
-              {!isTraining ? (
+              {!isInternship ? (
                 <Select
                   id="offer-contract"
                   label={t('offerForm.contract')}
@@ -394,7 +339,7 @@ export function OfferFormPage() {
               ) : (
                 <div>
                   <label htmlFor="offer-duration" className="field-label">
-                    {t('offerForm.programDuration')}
+                    {t('offerForm.durationMonths')}
                   </label>
                   <input
                     id="offer-duration"
@@ -410,47 +355,45 @@ export function OfferFormPage() {
               )}
             </div>
 
-            {!isTraining ? (
-              <div className="mt-5 grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="offer-pay-min" className="field-label">
-                    {t('offerForm.salaryMin')}
-                  </label>
-                  <input
-                    id="offer-pay-min"
-                    type="number"
-                    min="0"
-                    step="100"
-                    value={form.pay_min}
-                    onChange={(event) => update('pay_min', event.target.value)}
-                    className="field-input"
-                    placeholder="8000"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="offer-pay-max" className="field-label">
-                    {t('offerForm.salaryMax')}
-                  </label>
-                  <input
-                    id="offer-pay-max"
-                    type="number"
-                    min="0"
-                    step="100"
-                    value={form.pay_max}
-                    onChange={(event) => update('pay_max', event.target.value)}
-                    className="field-input"
-                    placeholder="12000"
-                  />
-                </div>
-                <Select
-                  id="offer-pay-period"
-                  label={t('offerForm.payPeriod')}
-                  value={form.pay_period}
-                  onChange={(value) => update('pay_period', value)}
-                  options={localizeOptions(t, 'payPeriod', catalog?.pay_periods)}
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="offer-pay-min" className="field-label">
+                  {t('offerForm.salaryMin')}
+                </label>
+                <input
+                  id="offer-pay-min"
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={form.pay_min}
+                  onChange={(event) => update('pay_min', event.target.value)}
+                  className="field-input"
+                  placeholder="8000"
                 />
               </div>
-            ) : null}
+              <div>
+                <label htmlFor="offer-pay-max" className="field-label">
+                  {t('offerForm.salaryMax')}
+                </label>
+                <input
+                  id="offer-pay-max"
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={form.pay_max}
+                  onChange={(event) => update('pay_max', event.target.value)}
+                  className="field-input"
+                  placeholder="12000"
+                />
+              </div>
+              <Select
+                id="offer-pay-period"
+                label={t('offerForm.payPeriod')}
+                value={form.pay_period}
+                onChange={(value) => update('pay_period', value)}
+                options={localizeOptions(t, 'payPeriod', catalog?.pay_periods)}
+              />
+            </div>
           </section>
 
           <section className="card p-6">
@@ -480,123 +423,6 @@ export function OfferFormPage() {
             </div>
           </section>
 
-          {isTraining ? (
-            <section className="card p-6">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                <Sparkles className="h-4 w-4 text-accent-600" />
-                {t('offerForm.trainingDetails')}
-              </h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="training-provider" className="field-label">
-                    {t('offerForm.provider')}
-                  </label>
-                  <input
-                    id="training-provider"
-                    type="text"
-                    value={form.training.provider}
-                    onChange={(event) => updateTraining('provider', event.target.value)}
-                    className="field-input"
-                    placeholder={t('offerForm.providerPlaceholder')}
-                  />
-                </div>
-                <Select
-                  id="training-format"
-                  label={t('offerForm.format')}
-                  value={form.training.format}
-                  onChange={(value) => updateTraining('format', value)}
-                  placeholder={t('offerForm.selectFormat')}
-                  options={localizeOptions(t, 'trainingFormat', catalog?.training_formats)}
-                />
-                <Select
-                  id="training-level"
-                  label={t('offerForm.level')}
-                  value={form.training.level}
-                  onChange={(value) => updateTraining('level', value)}
-                  placeholder={t('offerForm.selectLevel')}
-                  options={localizeOptions(t, 'trainingLevel', catalog?.training_levels)}
-                />
-                <div>
-                  <label htmlFor="training-hours" className="field-label">
-                    {t('offerForm.durationHours')}
-                  </label>
-                  <input
-                    id="training-hours"
-                    type="number"
-                    min="1"
-                    value={form.training.duration_hours}
-                    onChange={(event) => updateTraining('duration_hours', event.target.value)}
-                    className="field-input"
-                    placeholder={t('offerForm.hoursPlaceholder')}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="training-price" className="field-label">
-                    {t('offerForm.price')}
-                  </label>
-                  <input
-                    id="training-price"
-                    type="number"
-                    min="0"
-                    disabled={form.training.is_free}
-                    value={form.training.price}
-                    onChange={(event) => updateTraining('price', event.target.value)}
-                    className="field-input disabled:bg-slate-100"
-                    placeholder="0"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="training-enrollment" className="field-label">
-                    {t('offerForm.enrollmentUrl')}
-                  </label>
-                  <input
-                    id="training-enrollment"
-                    type="url"
-                    value={form.training.enrollment_url}
-                    onChange={(event) => updateTraining('enrollment_url', event.target.value)}
-                    className="field-input"
-                    placeholder="https://…"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="training-start" className="field-label">
-                    {t('offerForm.startDate')}
-                  </label>
-                  <input
-                    id="training-start"
-                    type="date"
-                    value={form.training.start_date}
-                    onChange={(event) => updateTraining('start_date', event.target.value)}
-                    className="field-input"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="training-end" className="field-label">
-                    {t('offerForm.endDate')}
-                  </label>
-                  <input
-                    id="training-end"
-                    type="date"
-                    value={form.training.end_date}
-                    onChange={(event) => updateTraining('end_date', event.target.value)}
-                    className="field-input"
-                  />
-                </div>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-4">
-                <Checkbox
-                  label={t('offerForm.isFree')}
-                  checked={form.training.is_free}
-                  onChange={(checked) => updateTraining('is_free', checked)}
-                />
-                <Checkbox
-                  label={t('offerForm.certificate')}
-                  checked={form.training.certificate}
-                  onChange={(checked) => updateTraining('certificate', checked)}
-                />
-              </div>
-            </section>
-          ) : null}
         </div>
 
         <aside className="space-y-5">
@@ -739,19 +565,5 @@ function Select({ id, label, value, onChange, options = [], placeholder }) {
         ))}
       </select>
     </div>
-  )
-}
-
-function Checkbox({ label, checked, onChange }) {
-  return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-      />
-      {label}
-    </label>
   )
 }

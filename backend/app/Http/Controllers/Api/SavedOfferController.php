@@ -14,6 +14,7 @@ class SavedOfferController extends Controller
     {
         $offers = $request->user()
             ->savedOffers()
+            ->visible()
             ->with(['organization', 'city', 'sector', 'skills', 'trainingDetail'])
             ->withCount('applications')
             ->withExists([
